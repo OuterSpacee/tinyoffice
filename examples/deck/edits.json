@@ -1,0 +1,7 @@
+[
+  {"duplicate_slide": 3},
+  {"replace": "Pricing final", "with": "Pricing signed off"},
+  {"move_slide": 6, "to": 2},
+  {"delete_slide": 6},
+  {"add_slide": {"title": "Risks", "body": ["Support load in the first month", "  Mitigation: two extra engineers", "Enterprise pilots slip"]}, "at": 5}
+]

@@ -1,0 +1,48 @@
+{
+  "sheets": [
+    {
+      "name": "Inputs",
+      "rows": [
+        ["Assumption", "Value"],
+        ["Units (year 1)", 1200],
+        ["Price", 19.99],
+        ["Unit growth", 0.08],
+        ["Cost ratio", 0.55],
+        ["Discount rate", 0.1]
+      ],
+      "widths": { "A": 18, "B": 12 },
+      "styles": {
+        "A1:B1": { "bold": true, "fill": "#DDEBF7" },
+        "B2": { "num_fmt": "#,##0" },
+        "B3": { "num_fmt": "$#,##0.00" },
+        "B4:B6": { "num_fmt": "0%" }
+      }
+    },
+    {
+      "name": "Model",
+      "rows": [
+        ["Year", "Units", "Revenue", "Cost", "Profit", "Margin"],
+        [2026, "=Inputs!B2", "=B2*Inputs!$B$3", "=C2*Inputs!$B$5", "=C2-D2", "=IF(C2=0,0,E2/C2)"],
+        [2027, "=B2*(1+Growth)", "=B3*Inputs!$B$3", "=C3*Inputs!$B$5", "=C3-D3", "=IF(C3=0,0,E3/C3)"],
+        [2028, "=B3*(1+Growth)", "=B4*Inputs!$B$3", "=C4*Inputs!$B$5", "=C4-D4", "=IF(C4=0,0,E4/C4)"],
+        [2029, "=B4*(1+Growth)", "=B5*Inputs!$B$3", "=C5*Inputs!$B$5", "=C5-D5", "=IF(C5=0,0,E5/C5)"],
+        [2030, "=B5*(1+Growth)", "=B6*Inputs!$B$3", "=C6*Inputs!$B$5", "=C6-D6", "=IF(C6=0,0,E6/C6)"],
+        ["Total", "=SUM(B2:B6)", "=SUM(C2:C6)", "=SUM(D2:D6)", "=SUM(E2:E6)", "=E7/C7"],
+        [],
+        ["NPV of profit", "", "=NPV(Inputs!B6,E2:E6)"],
+        ["Best year", "", "=INDEX(A2:A6,MATCH(MAX(E2:E6),E2:E6,0))"],
+        ["Years over $15k profit", "", "=COUNTIF(E2:E6,\">15000\")"]
+      ],
+      "widths": { "A": 22, "B": 10, "C": 14, "D": 14, "E": 14, "F": 10 },
+      "styles": {
+        "A1:F1": { "bold": true, "fill": "#DDEBF7" },
+        "B2:B7": { "num_fmt": "#,##0" },
+        "C2:E7": { "num_fmt": "$#,##0" },
+        "F2:F7": { "num_fmt": "0.0%" },
+        "A7:F7": { "bold": true },
+        "C9": { "num_fmt": "$#,##0" }
+      }
+    }
+  ],
+  "names": { "Growth": "Inputs!$B$4" }
+}

@@ -1,0 +1,15 @@
+{
+  "date": "4 December 2026",
+  "candidate": { "name": "Priya Raman" },
+  "role": "Senior Data Engineer",
+  "company": "Northwind Analytics",
+  "start_date": "1 February 2027",
+  "salary": "£78,000",
+  "benefits": [
+    { "name": "Holiday", "detail": "28 days plus bank holidays" },
+    { "name": "Pension", "detail": "8% employer contribution" },
+    { "name": "Learning", "detail": "£1,500 yearly budget" }
+  ],
+  "reply_by": "18 December 2026",
+  "signatory": "Tom Ellis, Head of Data"
+}

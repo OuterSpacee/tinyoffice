@@ -1,0 +1,935 @@
+row	formula	tinyoffice	excel	result
+2	1+2*3	n:7.0	n:7	agree
+3	(1+2)*3	n:9.0	n:9	agree
+4	-2^2	n:4.0	n:4	agree
+5	2^3^2	n:64.0	n:64	agree
+6	-(2^2)	n:-4.0	n:-4	agree
+7	10/4	n:2.5	n:2.5	agree
+8	1/0	e:#DIV/0!	e:#DIV/0!	agree
+9	0/0	e:#DIV/0!	e:#DIV/0!	agree
+10	5%	n:0.05	n:0.05	agree
+11	50%*4	n:2.0	n:2	agree
+12	"3"+4	n:7.0	n:7	agree
+13	"abc"+1	e:#VALUE!	e:#VALUE!	agree
+14	"1e3"*1	n:1000.0	n:1000	agree
+15	" 12 "+0	n:12.0	n:12	agree
+16	"$1,000"+0	n:1000.0	n:1000	agree
+17	"(5)"+0	n:-5.0	n:-5	agree
+18	"50%"+0	n:0.5	n:0.5	agree
+19	TRUE+TRUE	n:2.0	n:2	agree
+20	TRUE*5	n:5.0	n:5	agree
+21	"a"&"b"	s:ab	s:ab	agree
+22	1&2	s:12	s:12	agree
+23	TRUE&""	s:TRUE	s:TRUE	agree
+24	1.5&""	s:1.5	s:1.5	agree
+25	0.1+0.2	n:0.30000000000000004	n:0.30000000000000004	agree
+26	1/3&""	s:0.333333333333333	s:0.333333333333333	agree
+27	2/3*3	n:2.0	n:2	agree
+28	1=1	b:TRUE	b:TRUE	agree
+29	"a"="A"	b:TRUE	b:TRUE	agree
+30	"a"<"b"	b:TRUE	b:TRUE	agree
+31	"B"<"a"	b:FALSE	b:FALSE	agree
+32	1<"a"	b:TRUE	b:TRUE	agree
+33	"a"<TRUE	b:TRUE	b:TRUE	agree
+34	FALSE<TRUE	b:TRUE	b:TRUE	agree
+35	1="1"	b:FALSE	b:FALSE	agree
+36	""=0	b:FALSE	b:FALSE	agree
+37	Data!F5=0	b:TRUE	b:TRUE	agree
+38	Data!F5=""	b:TRUE	b:TRUE	agree
+39	Data!F5+1	n:1.0	n:1	agree
+40	Data!F5&"x"	s:x	s:x	agree
+41	2>1	b:TRUE	b:TRUE	agree
+42	2<>2	b:FALSE	b:FALSE	agree
+43	3>=3	b:TRUE	b:TRUE	agree
+44	3<=2	b:FALSE	b:FALSE	agree
+45	Data!A2+Data!A3	n:30.0	n:30	agree
+46	SUM(Data!A2:A11)	n:254.5	n:254.5	agree
+47	Data!A2:A3 Data!A3:B3	n:20.0	n:20	agree
+48	SUM((Data!A2:A3,Data!A5))	n:70.0	n:70	agree
+49	1+#DIV/0!	e:#DIV/0!	e:#DIV/0!	agree
+50	10-3-2	n:5.0	n:5	agree
+51	2*3/4	n:1.5	n:1.5	agree
+52	-Data!A2	n:-10.0	n:-10	agree
+53	--"5"	n:5.0	n:5	agree
+54	1E+300*1E+300	e:#NUM!	e:#NUM!	agree
+55	12345678901234567890&""	s:12345678901234500000	s:12345678901234500000	agree
+56	123456789012345&""	s:123456789012345	s:123456789012345	agree
+57	0.000000001&""	s:0.000000001	s:0.000000001	agree
+58	1E-10&""	s:0.0000000001	s:0.0000000001	agree
+59	-0.5&""	s:-0.5	s:-0.5	agree
+60	100000000000000000&""	s:100000000000000000	s:100000000000000000	agree
+61	IF(TRUE,1,2)	n:1.0	n:1	agree
+62	IF(FALSE,1,2)	n:2.0	n:2	agree
+63	IF(FALSE,1)	b:FALSE	b:FALSE	agree
+64	IF(0,"yes","no")	s:no	s:no	agree
+65	IF("TRUE",1,2)	n:1.0	n:1	agree
+66	IF(Data!A2>15,"big","small")	s:small	s:small	agree
+67	IF(Data!A3>15,"big","small")	s:big	s:big	agree
+68	IFERROR(1/0,"err")	s:err	s:err	agree
+69	IFERROR(5,"err")	n:5.0	n:5	agree
+70	IFERROR(#N/A,0)	n:0.0	n:0	agree
+71	IFNA(#N/A,"na")	s:na	s:na	agree
+72	IFNA(1/0,"na")	e:#DIV/0!	e:#DIV/0!	agree
+73	IFNA(3,"na")	n:3.0	n:3	agree
+74	AND(TRUE,TRUE)	b:TRUE	b:TRUE	agree
+75	AND(TRUE,FALSE)	b:FALSE	b:FALSE	agree
+76	AND(1,2,3)	b:TRUE	b:TRUE	agree
+77	AND(1,0)	b:FALSE	b:FALSE	agree
+78	OR(FALSE,FALSE)	b:FALSE	b:FALSE	agree
+79	OR(FALSE,1)	b:TRUE	b:TRUE	agree
+80	XOR(TRUE,TRUE)	b:FALSE	b:FALSE	agree
+81	XOR(TRUE,FALSE,TRUE)	b:FALSE	b:FALSE	agree
+82	NOT(TRUE)	b:FALSE	b:FALSE	agree
+83	NOT(0)	b:TRUE	b:TRUE	agree
+84	AND(Data!A2:A6)	b:TRUE	b:TRUE	agree
+85	OR(Data!A9:A10)	b:TRUE	b:TRUE	agree
+86	AND(Data!A2:A11)	b:FALSE	b:FALSE	agree
+87	IFS(1>2,"a",2>1,"b")	s:b	s:b	agree
+88	IFS(FALSE,1)	e:#N/A	e:#N/A	agree
+89	SWITCH(2,1,"one",2,"two","other")	s:two	s:two	agree
+90	SWITCH(3,1,"one",2,"two","other")	s:other	s:other	agree
+91	SWITCH(3,1,"one",2,"two")	e:#N/A	e:#N/A	agree
+92	CHOOSE(2,"a","b","c")	s:b	s:b	agree
+93	CHOOSE(4,"a","b","c")	e:#VALUE!	e:#VALUE!	agree
+94	CHOOSE(1.9,"a","b")	s:a	s:a	agree
+95	TRUE()	b:TRUE	b:TRUE	agree
+96	FALSE()	b:FALSE	b:FALSE	agree
+97	IF(1,,2)	n:0.0	n:0	agree
+98	IF(Data!F2:F3="two",1,0)	e:#VALUE!	n:0	spill
+99	ISBLANK(Data!F5)	b:TRUE	b:TRUE	agree
+100	ISBLANK(Data!F2)	b:FALSE	b:FALSE	agree
+101	ISBLANK("")	b:FALSE	b:FALSE	agree
+102	ISNUMBER(Data!A2)	b:TRUE	b:TRUE	agree
+103	ISNUMBER(Data!F7)	b:FALSE	b:FALSE	agree
+104	ISNUMBER("1")	b:FALSE	b:FALSE	agree
+105	ISTEXT(Data!B2)	b:TRUE	b:TRUE	agree
+106	ISTEXT(Data!A2)	b:FALSE	b:FALSE	agree
+107	ISNONTEXT(Data!A2)	b:TRUE	b:TRUE	agree
+108	ISNONTEXT(Data!F5)	b:TRUE	b:TRUE	agree
+109	ISLOGICAL(Data!F4)	b:TRUE	b:TRUE	agree
+110	ISLOGICAL(1)	b:FALSE	b:FALSE	agree
+111	ISERROR(1/0)	b:TRUE	b:TRUE	agree
+112	ISERROR(#N/A)	b:TRUE	b:TRUE	agree
+113	ISERROR(1)	b:FALSE	b:FALSE	agree
+114	ISERR(#N/A)	b:FALSE	b:FALSE	agree
+115	ISERR(#VALUE!)	b:TRUE	b:TRUE	agree
+116	ISNA(#N/A)	b:TRUE	b:TRUE	agree
+117	ISNA(#REF!)	b:FALSE	b:FALSE	agree
+118	ISEVEN(4)	b:TRUE	b:TRUE	agree
+119	ISEVEN(-3)	b:FALSE	b:FALSE	agree
+120	ISEVEN(2.9)	b:TRUE	b:TRUE	agree
+121	ISODD(3)	b:TRUE	b:TRUE	agree
+122	ISODD(0)	b:FALSE	b:FALSE	agree
+123	ISREF(Data!A2)	b:TRUE	b:TRUE	agree
+124	ISREF(1)	b:FALSE	b:FALSE	agree
+125	N(5)	n:5.0	n:5	agree
+126	N("5")	n:0.0	n:0	agree
+127	N(TRUE)	n:1.0	n:1	agree
+128	N(Data!B2)	n:0.0	n:0	agree
+129	T("x")	s:x	s:x	agree
+130	T(5)	s:	s:	agree
+131	NA()	e:#N/A	e:#N/A	agree
+132	TYPE(1)	n:1.0	n:1	agree
+133	TYPE("a")	n:2.0	n:2	agree
+134	TYPE(TRUE)	n:4.0	n:4	agree
+135	TYPE(#N/A)	n:16.0	n:16	agree
+136	TYPE({1,2})	n:64.0	n:64	agree
+137	ERROR.TYPE(#N/A)	n:7.0	n:7	agree
+138	ERROR.TYPE(1/0)	n:2.0	n:2	agree
+139	ERROR.TYPE(#VALUE!)	n:3.0	n:3	agree
+140	ERROR.TYPE(#REF!)	n:4.0	n:4	agree
+141	ERROR.TYPE(#NAME?)	n:5.0	n:5	agree
+142	ERROR.TYPE(#NUM!)	n:6.0	n:6	agree
+143	ERROR.TYPE(#NULL!)	n:1.0	n:1	agree
+144	ERROR.TYPE(1)	e:#N/A	e:#N/A	agree
+145	SUM(1,2,3)	n:6.0	n:6	agree
+146	SUM(Data!A2:A11)	n:254.5	n:254.5	agree
+147	SUM(Data!A2:A11,100)	n:354.5	n:354.5	agree
+148	SUM(Data!F2:F11)	n:22.0	n:22	agree
+149	SUM("1",2)	n:3.0	n:3	agree
+150	SUM(TRUE,1)	n:2.0	n:2	agree
+151	SUM(Data!B2:B11)	n:0.0	n:0	agree
+152	SUMPRODUCT(Data!A2:A11,Data!E2:E11)	n:1837.0	n:1837	agree
+153	SUMPRODUCT(Data!A2:A6*Data!E2:E6)	n:790.0	n:790	agree
+154	SUMPRODUCT((Data!D2:D11="East")*Data!A2:A11)	n:45.0	n:45	agree
+155	SUMPRODUCT({1,2,3},{4,5,6})	n:32.0	n:32	agree
+156	SUMSQ(1,2,3)	n:14.0	n:14	agree
+157	SUMSQ(Data!A2:A4)	n:1400.0	n:1400	agree
+158	SUMX2MY2({2,3,9},{6,5,11})	n:-88.0	n:-88	agree
+159	SUMX2PY2({2,3,9},{6,5,11})	n:276.0	n:276	agree
+160	SUMXMY2({2,3,9},{6,5,11})	n:24.0	n:24	agree
+161	PRODUCT(1,2,3,4)	n:24.0	n:24	agree
+162	PRODUCT(Data!E2:E6)	n:1512.0	n:1512	agree
+163	PRODUCT(Data!B2:B3)	n:0.0	n:0	agree
+164	ABS(-5.5)	n:5.5	n:5.5	agree
+165	ABS(3)	n:3.0	n:3	agree
+166	SIGN(-2)	n:-1.0	n:-1	agree
+167	SIGN(0)	n:0.0	n:0	agree
+168	SIGN(3.3)	n:1.0	n:1	agree
+169	ROUND(2.5,0)	n:3.0	n:3	agree
+170	ROUND(-2.5,0)	n:-3.0	n:-3	agree
+171	ROUND(2.675,2)	n:2.68	n:2.68	agree
+172	ROUND(1.005,2)	n:1.01	n:1.01	agree
+173	ROUND(1234.567,-2)	n:1200.0	n:1200	agree
+174	ROUND(-1.45,1)	n:-1.5	n:-1.5	agree
+175	ROUND(0.285,2)	n:0.29	n:0.29	agree
+176	ROUND(5.015,2)	n:5.02	n:5.02	agree
+177	ROUNDUP(3.2,0)	n:4.0	n:4	agree
+178	ROUNDUP(-3.2,0)	n:-4.0	n:-4	agree
+179	ROUNDUP(3.14159,3)	n:3.142	n:3.142	agree
+180	ROUNDUP(31415.92654,-2)	n:31500.0	n:31500	agree
+181	ROUNDDOWN(3.7,0)	n:3.0	n:3	agree
+182	ROUNDDOWN(-3.7,0)	n:-3.0	n:-3	agree
+183	ROUNDDOWN(3.14159,3)	n:3.141	n:3.141	agree
+184	MROUND(10,3)	n:9.0	n:9	agree
+185	MROUND(-10,-3)	n:-9.0	n:-9	agree
+186	MROUND(1.3,0.2)	n:1.4	n:1.4000000000000001	agree
+187	MROUND(5,-2)	e:#NUM!	e:#NUM!	agree
+188	CEILING(2.5,1)	n:3.0	n:3	agree
+189	CEILING(-2.5,-2)	n:-4.0	n:-4	agree
+190	CEILING(-2.5,2)	n:-2.0	n:-2	agree
+191	CEILING(1.5,0.1)	n:1.5	n:1.5	agree
+192	CEILING(0.234,0.01)	n:0.24	n:0.24	agree
+193	CEILING.MATH(24.3,5)	n:25.0	n:25	agree
+194	CEILING.MATH(6.7)	n:7.0	n:7	agree
+195	CEILING.MATH(-8.1,2)	n:-8.0	n:-8	agree
+196	CEILING.MATH(-5.5,2,-1)	n:-6.0	n:-6	agree
+197	CEILING.PRECISE(4.3)	n:5.0	n:5	agree
+198	CEILING.PRECISE(-4.3)	n:-4.0	n:-4	agree
+199	CEILING.PRECISE(4.3,-2)	n:6.0	n:6	agree
+200	FLOOR(3.7,2)	n:2.0	n:2	agree
+201	FLOOR(-2.5,-2)	n:-2.0	n:-2	agree
+202	FLOOR(1.58,0.1)	n:1.5	n:1.5	agree
+203	FLOOR(0.234,0.01)	n:0.23	n:0.23	agree
+204	FLOOR(-2.5,2)	n:-4.0	n:-4	agree
+205	FLOOR.MATH(24.3,5)	n:20.0	n:20	agree
+206	FLOOR.MATH(6.7)	n:6.0	n:6	agree
+207	FLOOR.MATH(-8.1,2)	n:-10.0	n:-10	agree
+208	FLOOR.MATH(-5.5,2,-1)	n:-4.0	n:-4	agree
+209	FLOOR.PRECISE(-3.2,-1)	n:-4.0	n:-4	agree
+210	FLOOR.PRECISE(3.2)	n:3.0	n:3	agree
+211	INT(8.9)	n:8.0	n:8	agree
+212	INT(-8.9)	n:-9.0	n:-9	agree
+213	TRUNC(8.9)	n:8.0	n:8	agree
+214	TRUNC(-8.9)	n:-8.0	n:-8	agree
+215	TRUNC(3.14159,2)	n:3.14	n:3.14	agree
+216	TRUNC(1234.5,-2)	n:1200.0	n:1200	agree
+217	MOD(3,2)	n:1.0	n:1	agree
+218	MOD(-3,2)	n:1.0	n:1	agree
+219	MOD(3,-2)	n:-1.0	n:-1	agree
+220	MOD(-3,-2)	n:-1.0	n:-1	agree
+221	MOD(5,0)	e:#DIV/0!	e:#DIV/0!	agree
+222	MOD(5.5,2)	n:1.5	n:1.5	agree
+223	QUOTIENT(5,2)	n:2.0	n:2	agree
+224	QUOTIENT(-10,3)	n:-3.0	n:-3	agree
+225	QUOTIENT(4.5,3.1)	n:1.0	n:1	agree
+226	POWER(5,2)	n:25.0	n:25	agree
+227	POWER(98.6,3.2)	n:2401077.2220695773	n:2401077.2220695755	agree
+228	POWER(4,5/4)	n:5.656854249492381	n:5.6568542494923806	agree
+229	POWER(-8,1/3)	n:-2.0	n:-1.9999999999999998	agree
+230	POWER(0,0)	e:#NUM!	e:#NUM!	agree
+231	POWER(0,-1)	e:#DIV/0!	e:#DIV/0!	agree
+232	SQRT(16)	n:4.0	n:4	agree
+233	SQRT(-16)	e:#NUM!	e:#NUM!	agree
+234	SQRTPI(1)	n:1.7724538509055159	n:1.7724538509055159	agree
+235	SQRTPI(2)	n:2.5066282746310002	n:2.5066282746310002	agree
+236	EXP(1)	n:2.718281828459045	n:2.7182818284590451	agree
+237	EXP(2)	n:7.38905609893065	n:7.38905609893065	agree
+238	LN(86)	n:4.454347296253507	n:4.4543472962535073	agree
+239	LN(EXP(3))	n:3.0	n:3	agree
+240	LN(0)	e:#NUM!	e:#NUM!	agree
+241	LOG(10)	n:1.0	n:1	agree
+242	LOG(8,2)	n:3.0	n:3	agree
+243	LOG(86,2.7182818)	n:4.454347342888286	n:4.454347342888286	agree
+244	LOG10(86)	n:1.9344984512435677	n:1.9344984512435677	agree
+245	LOG10(1E5)	n:5.0	n:5	agree
+246	PI()	n:3.141592653589793	n:3.1415926535897931	agree
+247	SIN(PI())	n:1.2246467991473532e-16	n:1.22514845490862E-16	agree
+248	SIN(PI()/2)	n:1.0	n:1	agree
+249	COS(1.047)	n:0.5001710745970701	n:0.50017107459707011	agree
+250	COS(60*PI()/180)	n:0.5000000000000001	n:0.50000000000000011	agree
+251	TAN(0.785)	n:0.9992039901050427	n:0.99920399010504268	agree
+252	ASIN(-0.5)	n:-0.5235987755982989	n:-0.52359877559829893	agree
+253	ACOS(-0.5)	n:2.0943951023931957	n:2.0943951023931957	agree
+254	ATAN(1)	n:0.7853981633974483	n:0.78539816339744828	agree
+255	ATAN2(1,1)	n:0.7853981633974483	n:0.78539816339744828	agree
+256	ATAN2(-1,-1)	n:-2.356194490192345	n:-2.3561944901923448	agree
+257	ATAN2(0,0)	e:#DIV/0!	e:#DIV/0!	agree
+258	SINH(1)	n:1.1752011936438014	n:1.1752011936438014	agree
+259	COSH(4)	n:27.308232836016487	n:27.308232836016487	agree
+260	TANH(-2)	n:-0.9640275800758169	n:-0.964027580075817	agree
+261	ASINH(-2.5)	n:-1.6472311463710958	n:-1.6472311463710958	agree
+262	ACOSH(10)	n:2.993222846126381	n:2.9932228461263808	agree
+263	ATANH(0.76159416)	n:1.0000000096297197	n:1.0000000096297197	agree
+264	COT(30)	n:-0.15611995216165922	n:-0.15611995216165922	agree
+265	CSC(15)	n:1.5377805615408537	n:1.5377805615408537	agree
+266	SEC(45)	n:1.9035944074044246	n:1.9035944074044246	agree
+267	DEGREES(PI())	n:180.0	n:180	agree
+268	RADIANS(270)	n:4.71238898038469	n:4.71238898038469	agree
+269	FACT(5)	n:120.0	n:120	agree
+270	FACT(1.9)	n:1.0	n:1	agree
+271	FACT(0)	n:1.0	n:1	agree
+272	FACT(-1)	e:#NUM!	e:#NUM!	agree
+273	FACTDOUBLE(6)	n:48.0	n:48	agree
+274	FACTDOUBLE(7)	n:105.0	n:105	agree
+275	COMBIN(8,2)	n:28.0	n:28	agree
+276	COMBIN(10,0)	n:1.0	n:1	agree
+277	COMBINA(4,3)	n:20.0	n:20	agree
+278	COMBINA(10,3)	n:220.0	n:220	agree
+279	PERMUT(100,3)	n:970200.0	n:970200	agree
+280	PERMUT(3,2)	n:6.0	n:6	agree
+281	GCD(5,2)	n:1.0	n:1	agree
+282	GCD(24,36)	n:12.0	n:12	agree
+283	GCD(7,1)	n:1.0	n:1	agree
+284	GCD(5,0)	n:5.0	n:5	agree
+285	LCM(5,2)	n:10.0	n:10	agree
+286	LCM(24,36)	n:72.0	n:72	agree
+287	EVEN(1.5)	n:2.0	n:2	agree
+288	EVEN(3)	n:4.0	n:4	agree
+289	EVEN(-1)	n:-2.0	n:-2	agree
+290	ODD(1.5)	n:3.0	n:3	agree
+291	ODD(3)	n:3.0	n:3	agree
+292	ODD(2)	n:3.0	n:3	agree
+293	ODD(-1)	n:-1.0	n:-1	agree
+294	MULTINOMIAL(2,3,4)	n:1260.0	n:1259.9999999999991	agree
+295	SERIESSUM(PI()/4,0,2,{1,-0.5,0.0416666666666667,-0.00138888888888889})	n:0.7071032148228457	n:0.70710321482284566	agree
+296	BASE(7,2)	s:111	s:111	agree
+297	BASE(100,16)	s:64	s:64	agree
+298	BASE(15,2,10)	s:0000001111	s:0000001111	agree
+299	DECIMAL("FF",16)	n:255.0	n:255	agree
+300	DECIMAL("111",2)	n:7.0	n:7	agree
+301	DECIMAL("zap",36)	n:45745.0	n:45745	agree
+302	ROMAN(499)	s:CDXCIX	s:CDXCIX	agree
+303	ROMAN(1999)	s:MCMXCIX	s:MCMXCIX	agree
+304	ROMAN(3999)	s:MMMCMXCIX	s:MMMCMXCIX	agree
+305	ARABIC("LVII")	n:57.0	n:57	agree
+306	ARABIC("mcmxii")	n:1912.0	n:1912	agree
+307	SUMIF(Data!A2:A11,">20")	n:220.0	n:220	agree
+308	SUMIF(Data!D2:D11,"East",Data!A2:A11)	n:45.0	n:45	agree
+309	SUMIF(Data!B2:B11,"a*",Data!E2:E11)	n:11.0	n:11	agree
+310	SUMIF(Data!B2:B11,"?????",Data!E2:E11)	n:16.0	n:16	agree
+311	SUMIF(Data!A2:A11,"<>0")	n:254.5	n:254.5	agree
+312	SUMIF(Data!A2:A11,10)	n:10.0	n:10	agree
+313	SUMIF(Data!A2:A11,"10")	n:10.0	n:10	agree
+314	SUMIF(Data!B2:B11,"apple",Data!A2:A11)	n:12.5	n:12.5	agree
+315	SUMIF(Data!B2:B11,"<c",Data!A2:A11)	n:32.5	n:32.5	agree
+316	SUMIF(Data!F2:F11,"6")	n:0.0	n:0	agree
+317	SUMIF(Data!F2:F11,6)	n:0.0	n:0	agree
+318	SUMIF(Data!A2:A11,">="&Data!A3)	n:240.0	n:240	agree
+319	SUMIFS(Data!A2:A11,Data!D2:D11,"East",Data!E2:E11,">3")	n:5.0	n:5	agree
+320	SUMIFS(Data!E2:E11,Data!D2:D11,"<>East")	n:39.0	n:39	agree
+321	SUMIFS(Data!E2:E11,Data!C2:C11,">="&DATE(2024,3,1),Data!C2:C11,"<"&DATE(2024,10,1))	n:29.0	n:29	agree
+322	SUMIFS(Data!A2:A11,Data!B2:B11,"*a*",Data!D2:D11,"East")	n:10.0	n:10	agree
+323	SUBTOTAL(9,Data!A2:A11)	n:254.5	n:254.5	agree
+324	SUBTOTAL(1,Data!A2:A11)	n:25.45	n:25.45	agree
+325	SUBTOTAL(2,Data!F2:F11)	n:4.0	n:4	agree
+326	SUBTOTAL(3,Data!F2:F11)	n:8.0	n:8	agree
+327	SUBTOTAL(4,Data!A2:A11)	n:100.0	n:100	agree
+328	SUBTOTAL(5,Data!A2:A11)	n:-3.0	n:-3	agree
+329	SUBTOTAL(6,Data!E2:E5)	n:378.0	n:378	agree
+330	SUBTOTAL(7,Data!A2:A11)	n:31.733657211232366	n:31.733657211232369	agree
+331	SUBTOTAL(8,Data!A2:A11)	n:30.10519058235639	n:30.105190582356393	agree
+332	SUBTOTAL(10,Data!A2:A11)	n:1007.0249999999999	n:1007.0250000000001	agree
+333	SUBTOTAL(109,Data!A2:A11)	n:254.5	n:254.5	agree
+334	AGGREGATE(9,6,Data!A2:A11)	n:254.5	n:254.5	agree
+335	AGGREGATE(14,6,Data!A2:A11,2)	n:50.0	n:50	agree
+336	AGGREGATE(15,6,Data!A2:A11,3)	n:2.5	n:2.5	agree
+337	AGGREGATE(4,0,Data!A2:A11)	n:100.0	n:100	agree
+338	AGGREGATE(12,6,Data!A2:A11)	n:15.0	n:15	agree
+339	SUM(SEQUENCE(5))	n:15.0	e:#NAME?	not in this Excel
+340	SUM(SEQUENCE(3,2,10,5))	n:135.0	e:#NAME?	not in this Excel
+341	INDEX(SEQUENCE(4,1,0,-2),4)	n:-6.0	e:#NAME?	not in this Excel
+342	SUM(MMULT({1,2;3,4},{5;6}))	n:56.0	n:56	agree
+343	INDEX(MMULT({1,2;3,4},{5,6;7,8}),2,1)	n:43.0	n:43	agree
+344	MDETERM({1,3,8,5;1,3,6,1;1,1,1,0;7,3,10,2})	n:87.99999999999997	n:87.999999999999972	agree
+345	MDETERM({3,6;1,1})	n:-3.0	n:-3	agree
+346	MDETERM({1,2})	e:#VALUE!	e:#VALUE!	agree
+347	SUM(TRANSPOSE({1,2,3}))	n:6.0	n:6	agree
+348	INDEX(TRANSPOSE({1,2,3;4,5,6}),3,2)	n:6.0	n:6	agree
+349	RAND()<1	b:TRUE	b:TRUE	agree
+350	RANDBETWEEN(5,5)	n:5.0	n:5	agree
+351	AVERAGE(Data!A2:A11)	n:25.45	n:25.45	agree
+352	AVERAGE(1,2,3,4)	n:2.5	n:2.5	agree
+353	AVERAGE(Data!F2:F11)	n:5.5	n:5.5	agree
+354	AVERAGE(Data!B2:B11)	e:#DIV/0!	e:#DIV/0!	agree
+355	AVERAGEA(Data!F2:F11)	n:2.875	n:2.875	agree
+356	AVERAGEA(1,TRUE,"x")	e:#VALUE!	e:#VALUE!	agree
+357	AVERAGEIF(Data!D2:D11,"East",Data!A2:A11)	n:11.25	n:11.25	agree
+358	AVERAGEIF(Data!A2:A11,">10")	n:48.0	n:48	agree
+359	AVERAGEIF(Data!A2:A11,">1000")	e:#DIV/0!	e:#DIV/0!	agree
+360	AVERAGEIFS(Data!A2:A11,Data!D2:D11,"West",Data!E2:E11,">5")	n:60.0	n:60	agree
+361	COUNT(Data!A2:A11)	n:10.0	n:10	agree
+362	COUNT(Data!F2:F11)	n:4.0	n:4	agree
+363	COUNT(1,"2",TRUE,"x")	n:3.0	n:3	agree
+364	COUNTA(Data!F2:F11)	n:8.0	n:8	agree
+365	COUNTA(Data!B2:B11)	n:10.0	n:10	agree
+366	COUNTBLANK(Data!F2:F11)	n:2.0	n:2	agree
+367	COUNTIF(Data!D2:D11,"East")	n:4.0	n:4	agree
+368	COUNTIF(Data!D2:D11,"east")	n:4.0	n:4	agree
+369	COUNTIF(Data!A2:A11,">=30")	n:4.0	n:4	agree
+370	COUNTIF(Data!B2:B11,"*an*")	n:2.0	n:2	agree
+371	COUNTIF(Data!B2:B11,"<>apple")	n:8.0	n:8	agree
+372	COUNTIF(Data!F2:F11,"")	n:2.0	n:2	agree
+373	COUNTIF(Data!F2:F11,"<>")	n:8.0	n:8	agree
+374	COUNTIF(Data!F2:F11,TRUE)	n:1.0	n:1	agree
+375	COUNTIF(Data!F2:F11,"6")	n:1.0	n:1	agree
+376	COUNTIF(Data!F2:F11,">5")	n:2.0	n:2	agree
+377	COUNTIF(Data!B2:B11,"?????")	n:4.0	n:4	agree
+378	COUNTIF(Data!A2:A11,"=0")	n:1.0	n:1	agree
+379	COUNTIFS(Data!D2:D11,"East",Data!A2:A11,">5")	n:2.0	n:2	agree
+380	COUNTIFS(Data!D2:D11,"<>East",Data!E2:E11,"<5")	n:2.0	n:2	agree
+381	COUNTIFS(Data!C2:C11,">="&DATE(2024,6,1))	n:5.0	n:5	agree
+382	MAX(Data!A2:A11)	n:100.0	n:100	agree
+383	MAX(Data!F2:F11)	n:9.0	n:9	agree
+384	MAX(1,"5",TRUE)	n:5.0	n:5	agree
+385	MAX(Data!B2:B11)	n:0.0	n:0	agree
+386	MAXA(Data!F2:F11)	n:9.0	n:9	agree
+387	MAXIFS(Data!A2:A11,Data!D2:D11,"East")	n:30.0	n:30	agree
+388	MAXIFS(Data!A2:A11,Data!D2:D11,"Nowhere")	n:0.0	n:0	agree
+389	MIN(Data!A2:A11)	n:-3.0	n:-3	agree
+390	MINA(Data!F2:F11)	n:0.0	n:0	agree
+391	MINIFS(Data!E2:E11,Data!D2:D11,"West",Data!A2:A11,">20")	n:4.0	n:4	agree
+392	MEDIAN(Data!A2:A11)	n:15.0	n:15	agree
+393	MEDIAN(1,2,3,4,5)	n:3.0	n:3	agree
+394	MEDIAN(3,1,2)	n:2.0	n:2	agree
+395	MODE(Data!E2:E11,3,3)	n:3.0	n:3	agree
+396	MODE.SNGL(1,2,2,3,3)	n:2.0	n:2	agree
+397	MODE(1,2,3)	e:#N/A	e:#N/A	agree
+398	STDEV(Data!A2:A11)	n:31.733657211232366	n:31.733657211232369	agree
+399	STDEV.S(Data!E2:E11)	n:3.0276503540974917	n:3.0276503540974917	agree
+400	STDEVA(Data!F2:F11)	n:3.6030740843261686	n:3.6030740843261686	agree
+401	STDEVP(Data!A2:A11)	n:30.10519058235639	n:30.105190582356393	agree
+402	STDEV.P(Data!E2:E11)	n:2.8722813232690143	n:2.8722813232690143	agree
+403	STDEVPA(Data!F2:F11)	n:3.370367190678191	n:3.3703671906781909	agree
+404	VAR(Data!A2:A11)	n:1007.0249999999999	n:1007.0250000000001	agree
+405	VAR.S(Data!E2:E11)	n:9.166666666666666	n:9.1666666666666661	agree
+406	VARA(Data!F2:F11)	n:12.982142857142858	n:12.982142857142858	agree
+407	VARP(Data!A2:A11)	n:906.3224999999999	n:906.3225	agree
+408	VAR.P(Data!E2:E11)	n:8.25	n:8.25	agree
+409	VARPA(Data!F2:F11)	n:11.359375	n:11.359375	agree
+410	VAR(5)	e:#DIV/0!	e:#DIV/0!	agree
+411	LARGE(Data!A2:A11,1)	n:100.0	n:100	agree
+412	LARGE(Data!A2:A11,3)	n:40.0	n:40	agree
+413	LARGE(Data!A2:A11,11)	e:#NUM!	e:#NUM!	agree
+414	SMALL(Data!A2:A11,1)	n:-3.0	n:-3	agree
+415	SMALL(Data!A2:A11,4)	n:5.0	n:5	agree
+416	RANK(30,Data!A2:A11)	n:4.0	n:4	agree
+417	RANK(30,Data!A2:A11,1)	n:7.0	n:7	agree
+418	RANK(31,Data!A2:A11)	e:#N/A	e:#N/A	agree
+419	RANK.EQ(5,Data!A2:A11)	n:7.0	n:7	agree
+420	RANK.AVG(3,{1,3,3,5})	refused: argument 2 of RANK.AVG must be a cell range, not `{1,3,3,5}` (Excel does not accept the formula either)	refused when typed	refused
+421	RANK.AVG(3,{1,3,3,5},1)	refused: argument 2 of RANK.AVG must be a cell range, not `{1,3,3,5}` (Excel does not accept the formula either)	refused when typed	refused
+422	PERCENTILE(Data!A2:A11,0.3)	n:4.249999999999999	n:4.2499999999999991	agree
+423	PERCENTILE.INC(Data!E2:E11,0.9)	n:9.1	n:9.1	agree
+424	PERCENTILE.EXC(Data!E2:E11,0.25)	n:2.75	n:2.75	agree
+425	PERCENTILE.EXC(Data!E2:E11,0.01)	e:#NUM!	e:#NUM!	agree
+426	QUARTILE(Data!A2:A11,1)	n:3.125	n:3.125	agree
+427	QUARTILE.INC(Data!A2:A11,3)	n:37.5	n:37.5	agree
+428	QUARTILE.EXC(Data!E2:E11,1)	n:2.75	n:2.75	agree
+429	QUARTILE(Data!A2:A11,5)	e:#NUM!	e:#NUM!	agree
+430	PERCENTRANK(Data!A2:A11,30)	n:0.666	n:0.666	agree
+431	PERCENTRANK.INC(Data!E2:E11,4)	n:0.333	n:0.333	agree
+432	PERCENTRANK(Data!A2:A11,33)	n:0.7	n:0.7	agree
+433	PERCENTRANK({1,2,3,4,5,6,7,8,9,10},4.5,2)	n:0.38	n:0.38	agree
+434	CORREL(Data!A2:A11,Data!G2:G11)	n:0.9975615120521226	n:0.99756151205212251	agree
+435	PEARSON(Data!E2:E11,Data!A2:A11)	n:0.505663333094709	n:0.505663333094709	agree
+436	COVAR(Data!A2:A11,Data!G2:G11)	n:878.4949999999999	n:878.49499999999989	agree
+437	COVARIANCE.P(Data!E2:E11,Data!G2:G11)	n:44.64999999999999	n:44.649999999999991	agree
+438	COVARIANCE.S(Data!E2:E11,Data!G2:G11)	n:49.61111111111111	n:49.611111111111107	agree
+439	SLOPE(Data!G2:G11,Data!A2:A11)	n:0.969296249403496	n:0.969296249403496	agree
+440	INTERCEPT(Data!G2:G11,Data!A2:A11)	n:3.2314104526810254	n:3.2314104526810254	agree
+441	RSQ(Data!G2:G11,Data!A2:A11)	n:0.9951289703277172	n:0.99512897032771674	agree
+442	STEYX(Data!G2:G11,Data!A2:A11)	n:2.282567463481594	n:2.2825674634815938	agree
+443	FORECAST(60,Data!G2:G11,Data!A2:A11)	n:61.38918541689079	n:61.38918541689079	agree
+444	FORECAST.LINEAR(25,Data!G2:G11,Data!E2:E11)	n:133.4363636363636	n:133.43636363636361	agree
+445	GEOMEAN(Data!E2:E11)	n:4.5287286881167645	n:4.5287286881167645	agree
+446	GEOMEAN(4,5,8,7,11,4,3)	n:5.476986969656962	n:5.4769869696569629	agree
+447	HARMEAN(Data!E2:E11)	n:3.4141715214740547	n:3.4141715214740547	agree
+448	AVEDEV(Data!A2:A11)	n:23.639999999999997	n:23.639999999999997	agree
+449	DEVSQ(Data!E2:E11)	n:82.5	n:82.5	agree
+450	KURT(Data!A2:A11)	n:2.7374277607735786	n:2.7374277607735786	agree
+451	SKEW(Data!A2:A11)	n:1.600679035453599	n:1.6006790354535989	agree
+452	KURT(3,4,5,2,3,4,5,6,4,7)	n:-0.15179963720841627	n:-0.15179963720841627	agree
+453	SKEW(3,4,5,2,3,4,5,6,4,7)	n:0.3595430714067974	n:0.35954307140679742	agree
+454	STANDARDIZE(42,40,1.5)	n:1.3333333333333333	n:1.3333333333333333	agree
+455	NORMDIST(42,40,1.5,TRUE)	n:0.9087887802741322	n:0.90878878027413212	agree
+456	NORM.DIST(42,40,1.5,FALSE)	n:0.10934004978399575	n:0.10934004978399575	agree
+457	NORMSDIST(1.333333)	n:0.9087887256040952	n:0.90878872560409507	agree
+458	NORM.S.DIST(1.333333,TRUE)	n:0.9087887256040952	n:0.90878872560409507	agree
+459	NORM.S.DIST(1.333333,FALSE)	n:0.16401014756936722	n:0.16401014756936722	agree
+460	NORM.S.DIST(-3.5,TRUE)	n:0.00023262907903552532	n:0.00023262907903552504	agree
+461	NORMINV(0.908789,40,1.5)	n:42.00000200956616	n:42.00000200956616	agree
+462	NORM.INV(0.5,10,2)	n:10.0	n:10	agree
+463	NORMSINV(0.908789)	n:1.3333346730441071	n:1.3333346730441071	agree
+464	NORM.S.INV(0.001)	n:-3.0902323061678136	n:-3.0902323061678132	agree
+465	NORM.S.INV(0.999999)	n:4.753424308827578	n:4.7534243088170891	agree
+466	EXPON.DIST(0.2,10,TRUE)	n:0.8646647167633873	n:0.8646647167633873	agree
+467	EXPON.DIST(0.2,10,FALSE)	n:1.353352832366127	n:1.353352832366127	agree
+468	POISSON.DIST(2,5,FALSE)	n:0.08422433748856824	n:0.084224337488568335	agree
+469	POISSON.DIST(2,5,TRUE)	n:0.12465201948308105	n:0.12465201948308113	agree
+470	BINOM.DIST(6,10,0.5,FALSE)	n:0.205078125	n:0.20507812500000006	agree
+471	BINOM.DIST(6,10,0.5,TRUE)	n:0.828125	n:0.828125	agree
+472	TRIMMEAN(Data!A2:A11,0.2)	n:19.6875	n:19.6875	agree
+473	TRIMMEAN({4,5,6,7,2,3,4,5,1,2,3},0.2)	n:3.7777777777777777	n:3.7777777777777777	agree
+474	SUM(FREQUENCY(Data!A2:A11,{10,30,50}))	n:10.0	n:10	agree
+475	INDEX(FREQUENCY(Data!A2:A11,{10,30,50}),2)	n:2.0	n:2	agree
+476	INDEX(FREQUENCY(Data!A2:A11,{10,30,50}),4)	n:1.0	n:1	agree
+477	GAMMALN(4.5)	n:2.4537365708424423	n:2.4537365708424423	agree
+478	GAMMA(2.5)	n:1.3293403881791384	n:1.329340388179137	agree
+479	GAMMA(-3.75)	n:0.2678661288614161	n:0.26786612886141664	agree
+480	GAMMA(0)	e:#NUM!	e:#NUM!	agree
+481	FISHER(0.75)	n:0.9729550745276566	n:0.97295507452765662	agree
+482	FISHERINV(0.972955)	n:0.7499999673941484	n:0.74999996739414843	agree
+483	CONCATENATE("a","b",1,TRUE)	s:ab1TRUE	s:ab1TRUE	agree
+484	CONCAT(Data!B2:B4)	s:applebananacherry	s:applebananacherry	agree
+485	CONCAT("x",Data!A2:A3)	s:x1020	s:x1020	agree
+486	TEXTJOIN(", ",TRUE,Data!B2:B5)	s:apple, banana, cherry, date	s:apple, banana, cherry, date	agree
+487	TEXTJOIN("-",FALSE,Data!F4:F6)	s:TRUE--5	s:TRUE--5	agree
+488	TEXTJOIN("-",TRUE,Data!F4:F6)	s:TRUE-5	s:TRUE-5	agree
+489	LEFT("Sale Price",4)	s:Sale	s:Sale	agree
+490	LEFT("Sweden")	s:S	s:S	agree
+491	LEFT("abc",10)	s:abc	s:abc	agree
+492	LEFT("abc",-1)	e:#VALUE!	e:#VALUE!	agree
+493	RIGHT("Sale Price",5)	s:Price	s:Price	agree
+494	RIGHT("Stock Number")	s:r	s:r	agree
+495	MID("Fluid Flow",1,5)	s:Fluid	s:Fluid	agree
+496	MID("Fluid Flow",7,20)	s:Flow	s:Flow	agree
+497	MID("Fluid Flow",20,5)	s:	s:	agree
+498	MID("abc",0,1)	e:#VALUE!	e:#VALUE!	agree
+499	LEN("Phoenix, AZ")	n:11.0	n:11	agree
+500	LEN("")	n:0.0	n:0	agree
+501	LEN("     One   ")	n:11.0	n:11	agree
+502	LEN(123.45)	n:6.0	n:6	agree
+503	LEN(TRUE)	n:4.0	n:4	agree
+504	LOWER("E. E. Cummings")	s:e. e. cummings	s:e. e. cummings	agree
+505	UPPER("total")	s:TOTAL	s:TOTAL	agree
+506	PROPER("this is a TITLE")	s:This Is A Title	s:This Is A Title	agree
+507	PROPER("2-way street")	s:2-Way Street	s:2-Way Street	agree
+508	PROPER("76BudGet")	s:76Budget	s:76Budget	agree
+509	PROPER("o'neil's")	s:O'Neil'S	s:O'Neil'S	agree
+510	TRIM(" First Quarter   Earnings ")	s:First Quarter Earnings	s:First Quarter Earnings	agree
+511	CLEAN("a"&CHAR(9)&"b"&CHAR(10))	s:ab	s:ab	agree
+512	SUBSTITUTE("Sales Data","Sales","Cost")	s:Cost Data	s:Cost Data	agree
+513	SUBSTITUTE("Quarter 1, 2008","1","2",1)	s:Quarter 2, 2008	s:Quarter 2, 2008	agree
+514	SUBSTITUTE("Quarter 1, 2011","1","2",3)	s:Quarter 1, 2012	s:Quarter 1, 2012	agree
+515	SUBSTITUTE("aaa","a","b")	s:bbb	s:bbb	agree
+516	SUBSTITUTE("aaa","","b")	s:aaa	s:aaa	agree
+517	REPLACE("abcdefghijk",6,5,"*")	s:abcde*k	s:abcde*k	agree
+518	REPLACE("2009",3,2,"10")	s:2010	s:2010	agree
+519	REPLACE("123456",1,3,"@")	s:@456	s:@456	agree
+520	FIND("M","Miriam McGovern")	n:1.0	n:1	agree
+521	FIND("m","Miriam McGovern")	n:6.0	n:6	agree
+522	FIND("M","Miriam McGovern",3)	n:8.0	n:8	agree
+523	FIND("z","abc")	e:#VALUE!	e:#VALUE!	agree
+524	FIND("","abc")	n:1.0	n:1	agree
+525	SEARCH("e","Statements",6)	n:7.0	n:7	agree
+526	SEARCH("margin","Profit Margin")	n:8.0	n:8	agree
+527	SEARCH("?a","xbab")	n:2.0	n:2	agree
+528	SEARCH("b*d","abcde")	n:2.0	n:2	agree
+529	SEARCH("~*","a*b")	n:2.0	n:2	agree
+530	SEARCH("x","abc")	e:#VALUE!	e:#VALUE!	agree
+531	REPT("*-",3)	s:*-*-*-	s:*-*-*-	agree
+532	REPT("ab",0)	s:	s:	agree
+533	EXACT("word","word")	b:TRUE	b:TRUE	agree
+534	EXACT("Word","word")	b:FALSE	b:FALSE	agree
+535	TEXT(1234.567,"$#,##0.00")	s:$1,234.57	s:$1,234.57	agree
+536	TEXT(0.285,"0.0%")	s:28.5%	s:28.5%	agree
+537	TEXT(45292,"yyyy-mm-dd")	s:2024-01-01	s:2024-01-01	agree
+538	TEXT(45292,"dddd, mmmm d, yyyy")	s:Monday, January 1, 2024	s:Monday, January 1, 2024	agree
+539	TEXT(45292.75,"h:mm AM/PM")	s:6:00 PM	s:6:00 PM	agree
+540	TEXT(45292.5,"hh:mm:ss")	s:12:00:00	s:12:00:00	agree
+541	TEXT(-5,"0;(0)")	s:(5)	s:(5)	agree
+542	TEXT(0,"0;-0;\"zero\"")	refused: expected ',' or ')' in argument list in `TEXT(0,"0;-0;\"zero\"")`	refused when typed	refused
+543	TEXT(1234567,"#,##0,\"K\"")	refused: expected ',' or ')' in argument list in `TEXT(1234567,"#,##0,\"K\"")`	refused when typed	refused
+544	TEXT(0.5,"# ?/?")	s: 1/2	s: 1/2	agree
+545	TEXT(3.25,"# ?/?")	s:3 1/4	s:3 1/4	agree
+546	TEXT(12,"000")	s:012	s:012	agree
+547	TEXT(12.3456,"0.00")	s:12.35	s:12.35	agree
+548	TEXT("abc","@")	s:abc	s:abc	agree
+549	TEXT(1.5,"[h]:mm")	s:36:00	s:36:00	agree
+550	TEXT(45292,"mmm d")	s:Jan 1	s:Jan 1	agree
+551	TEXT(45292,"ddd")	s:Mon	s:Mon	agree
+552	TEXT(0.123,"0.00E+00")	s:1.23E-01	s:1.23E-01	agree
+553	TEXT(1234.5,"General")	s:1234.5	s:1234.5	agree
+554	VALUE("$1,000")	n:1000.0	n:1000	agree
+555	VALUE("16:48:00")-VALUE("12:00:00")	n:0.19999999999999996	n:0.19999999999999996	agree
+556	VALUE("abc")	e:#VALUE!	e:#VALUE!	agree
+557	VALUE("1.5E3")	n:1500.0	n:1500	agree
+558	VALUE("12%")	n:0.12	n:0.12	agree
+559	NUMBERVALUE("2.500,27",",",".")	n:2500.27	n:2500.27	agree
+560	NUMBERVALUE("3.5%")	n:0.035	n:0.035	agree
+561	FIXED(1234.567,1)	s:1,234.6	s:1,234.6	agree
+562	FIXED(1234.567,-1)	s:1,230	s:1,230	agree
+563	FIXED(-1234.567,-1,TRUE)	s:-1230	s:-1230	agree
+564	FIXED(44.332)	s:44.33	s:44.33	agree
+565	DOLLAR(1234.567,2)	s:$1,234.57	s:$1,234.57	agree
+566	DOLLAR(-1234.567,-2)	s:($1,200)	s:($1,200)	agree
+567	DOLLAR(-0.123,4)	s:($0.1230)	s:($0.1230)	agree
+568	CHAR(65)	s:A	s:A	agree
+569	CHAR(33)	s:!	s:!	agree
+570	CODE("A")	n:65.0	n:65	agree
+571	CODE("!")	n:33.0	n:33	agree
+572	CODE("")	e:#VALUE!	e:#VALUE!	agree
+573	UNICHAR(66)	s:B	s:B	agree
+574	UNICHAR(8364)	s:€	s:€	agree
+575	UNICODE("B")	n:66.0	n:66	agree
+576	UNICODE("€")	n:8364.0	n:8364	agree
+577	TEXTBEFORE("Red riding hood's red hood","hood")	s:Red riding 	e:#NAME?	not in this Excel
+578	TEXTBEFORE("Red riding hood's red hood","hood",2)	s:Red riding hood's red 	e:#NAME?	not in this Excel
+579	TEXTBEFORE("Red riding hood's red hood","HOOD",1,1)	s:Red riding 	e:#NAME?	not in this Excel
+580	TEXTBEFORE("abc","x")	e:#N/A	e:#NAME?	not in this Excel
+581	TEXTAFTER("Red riding hood's red hood","hood")	s:'s red hood	e:#NAME?	not in this Excel
+582	TEXTAFTER("Red riding hood's red hood","hood",-1)	s:	e:#NAME?	not in this Excel
+583	TEXTAFTER("Red riding hood's red hood","basket",1,0,0,"none")	s:none	e:#NAME?	not in this Excel
+584	INDEX(TEXTSPLIT("a,b,c",","),2)	s:b	e:#NAME?	not in this Excel
+585	COLUMNS(TEXTSPLIT("a,b,,c",",",,TRUE))	n:3.0	e:#NAME?	not in this Excel
+586	INDEX(TEXTSPLIT("a=1;b=2","=",";"),2,2)	s:2	e:#NAME?	not in this Excel
+587	VALUETOTEXT("abc")	s:abc	e:#NAME?	not in this Excel
+588	VALUETOTEXT("abc",1)	s:"abc"	e:#NAME?	not in this Excel
+589	VALUETOTEXT(12.5)	s:12.5	e:#NAME?	not in this Excel
+590	LEFT(Data!B3,3)&RIGHT(Data!B4,2)	s:banry	s:banry	agree
+591	UPPER(Data!B2)&"-"&Data!A2	s:APPLE-10	s:APPLE-10	agree
+592	DATE(2024,1,15)	n:45306.0	n:45306	agree
+593	DATE(2008,14,2)	n:39846.0	n:39846	agree
+594	DATE(2008,1,35)	n:39482.0	n:39482	agree
+595	DATE(108,1,2)	n:39449.0	n:39449	agree
+596	DATE(2024,0,1)	n:45261.0	n:45261	agree
+597	DATE(2024,2,30)	n:45352.0	n:45352	agree
+598	DATE(1900,2,29)	n:60.0	n:60	agree
+599	DATE(1900,3,1)	n:61.0	n:61	agree
+600	DATE(2024,-1,1)	n:45231.0	n:45231	agree
+601	DATE(10000,1,1)	e:#NUM!	e:#NUM!	agree
+602	TIME(12,0,0)	n:0.5	n:0.5	agree
+603	TIME(16,48,10)	n:0.7001157407407408	n:0.70011574074074079	agree
+604	TIME(0,0,0)	n:0.0	n:0	agree
+605	TIME(25,0,0)	n:0.041666666666666664	n:0.041666666666666741	agree
+606	TIME(0,-1,0)	e:#NUM!	e:#NUM!	agree
+607	TIME(0,90,0)	n:0.0625	n:0.0625	agree
+608	YEAR(45292)	n:2024.0	n:2024	agree
+609	MONTH(45292)	n:1.0	n:1	agree
+610	DAY(45292)	n:1.0	n:1	agree
+611	YEAR(Data!C2)	n:2024.0	n:2024	agree
+612	MONTH(Data!C3)	n:2.0	n:2	agree
+613	DAY(Data!C3)	n:29.0	n:29	agree
+614	YEAR(60)	n:1900.0	n:1900	agree
+615	MONTH(60)	n:2.0	n:2	agree
+616	DAY(60)	n:29.0	n:29	agree
+617	DAY(59)	n:28.0	n:28	agree
+618	DAY(61)	n:1.0	n:1	agree
+619	YEAR(0)	n:1900.0	n:1900	agree
+620	MONTH(0)	n:1.0	n:1	agree
+621	DAY(0)	n:0.0	n:0	agree
+622	YEAR("2024-03-05")	n:2024.0	n:2024	agree
+623	DAY("5-Mar-2024")	n:5.0	n:5	agree
+624	HOUR(0.75)	n:18.0	n:18	agree
+625	HOUR(45292.9999)	n:23.0	n:23	agree
+626	MINUTE(0.5104166667)	n:15.0	n:15	agree
+627	SECOND(0.5104166667)	n:0.0	n:0	agree
+628	SECOND("4:48:18 PM")	n:18.0	n:18	agree
+629	HOUR("15:30")	n:15.0	n:15	agree
+630	WEEKDAY(45292)	n:2.0	n:2	agree
+631	WEEKDAY(45292,2)	n:1.0	n:1	agree
+632	WEEKDAY(45292,3)	n:0.0	n:0	agree
+633	WEEKDAY(45292,11)	n:1.0	n:1	agree
+634	WEEKDAY(45292,16)	n:3.0	n:3	agree
+635	WEEKDAY(1)	n:1.0	n:1	agree
+636	WEEKDAY(Data!C2)	n:2.0	n:2	agree
+637	WEEKDAY(45292,4)	e:#NUM!	e:#NUM!	agree
+638	WEEKNUM(45292)	n:1.0	n:1	agree
+639	WEEKNUM(DATE(2024,3,9))	n:10.0	n:10	agree
+640	WEEKNUM(DATE(2024,3,9),2)	n:10.0	n:10	agree
+641	WEEKNUM(DATE(2024,12,31))	n:53.0	n:53	agree
+642	WEEKNUM(DATE(2024,12,31),21)	n:1.0	n:1	agree
+643	WEEKNUM(DATE(2021,1,1),21)	n:53.0	n:53	agree
+644	ISOWEEKNUM(DATE(2012,3,9))	n:10.0	n:10	agree
+645	ISOWEEKNUM(DATE(2021,1,1))	n:53.0	n:53	agree
+646	ISOWEEKNUM(DATE(2020,12,31))	n:53.0	n:53	agree
+647	EDATE(DATE(2011,1,15),-1)	n:40527.0	n:40527	agree
+648	EDATE(DATE(2024,1,31),1)	n:45351.0	n:45351	agree
+649	EDATE(DATE(2024,3,31),-1)	n:45351.0	n:45351	agree
+650	EOMONTH(DATE(2011,1,1),1)	n:40602.0	n:40602	agree
+651	EOMONTH(DATE(2011,1,1),-3)	n:40482.0	n:40482	agree
+652	EOMONTH(DATE(2024,2,10),0)	n:45351.0	n:45351	agree
+653	DATEDIF(DATE(2001,1,1),DATE(2003,1,1),"Y")	n:2.0	n:2	agree
+654	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"D")	n:440.0	n:440	agree
+655	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"YD")	n:75.0	n:75	agree
+656	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"M")	n:14.0	n:14	agree
+657	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"MD")	n:14.0	n:14	agree
+658	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"YM")	n:2.0	n:2	agree
+659	DATEDIF(DATE(2024,1,31),DATE(2024,3,1),"M")	n:1.0	n:1	agree
+660	DATEDIF(DATE(2024,3,1),DATE(2024,1,1),"D")	e:#NUM!	e:#NUM!	agree
+661	DAYS(DATE(2021,3,15),DATE(2021,2,1))	n:42.0	n:42	agree
+662	DAYS("2021-12-31","2021-01-01")	n:364.0	n:364	agree
+663	DAYS360(DATE(2011,1,30),DATE(2011,12,31))	n:330.0	n:330	agree
+664	DAYS360(DATE(2011,1,30),DATE(2011,12,31),TRUE)	n:330.0	n:330	agree
+665	DAYS360(DATE(2024,2,29),DATE(2024,3,31))	n:30.0	n:30	agree
+666	DAYS360(DATE(2024,1,1),DATE(2024,2,29),FALSE)	n:58.0	n:58	agree
+667	NETWORKDAYS(DATE(2012,10,1),DATE(2013,3,1))	n:110.0	n:110	agree
+668	NETWORKDAYS(DATE(2012,10,1),DATE(2013,3,1),DATE(2012,11,22))	n:109.0	n:109	agree
+669	NETWORKDAYS(DATE(2024,1,5),DATE(2024,1,1))	n:-5.0	n:-5	agree
+670	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,1,31))	n:22.0	n:22	agree
+671	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,2,1),7)	n:24.0	n:24	agree
+672	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,2,1),"0010001")	n:22.0	n:22	agree
+673	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,2,1),11)	n:27.0	n:27	agree
+674	WORKDAY(DATE(2008,10,1),151)	n:39933.0	n:39933	agree
+675	WORKDAY(DATE(2008,10,1),151,{39771,39813,39823})	n:39937.0	n:39937	agree
+676	WORKDAY(DATE(2024,1,8),-5)	n:45292.0	n:45292	agree
+677	WORKDAY(DATE(2024,1,6),0)	n:45297.0	n:45297	agree
+678	WORKDAY.INTL(DATE(2012,1,1),30,0)	e:#NUM!	e:#NUM!	agree
+679	WORKDAY.INTL(DATE(2012,1,1),90,11)	n:41013.0	n:41013	agree
+680	WORKDAY.INTL(DATE(2012,1,1),30,17)	n:40944.0	n:40944	agree
+681	WORKDAY.INTL(DATE(2012,1,1),10,"0000011")	n:40921.0	n:40921	agree
+682	DATEVALUE("2008-08-22")	n:39682.0	n:39682	agree
+683	DATEVALUE("22-AUG-2008")	n:39682.0	n:39682	agree
+684	DATEVALUE("8/22/2008")	n:39682.0	n:39682	agree
+685	DATEVALUE("March 5, 2024")	n:45356.0	n:45356	agree
+686	DATEVALUE("abc")	e:#VALUE!	e:#VALUE!	agree
+687	TIMEVALUE("2:24 AM")	n:0.1	n:0.1	agree
+688	TIMEVALUE("22-Aug-2008 6:35 AM")	n:0.2743055555555556	n:0.27430555555474712	agree
+689	TIMEVALUE("18:00")	n:0.75	n:0.75	agree
+690	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30))	n:0.5805555555555556	n:0.5805555555555556	agree
+691	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),1)	n:0.5765027322404371	n:0.57650273224043713	agree
+692	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),2)	n:0.5861111111111111	n:0.58611111111111114	agree
+693	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),3)	n:0.5780821917808219	n:0.57808219178082187	agree
+694	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),4)	n:0.5805555555555556	n:0.5805555555555556	agree
+695	YEARFRAC(DATE(2023,6,15),DATE(2025,3,1),1)	n:1.7107664233576643	n:1.7107664233576643	agree
+696	YEARFRAC(DATE(2024,2,29),DATE(2025,2,28),0)	n:1.0	n:1	agree
+697	YEARFRAC(DATE(2024,1,31),DATE(2024,3,31),0)	n:0.16666666666666666	n:0.16666666666666666	agree
+698	Data!C3-Data!C2	n:45.0	n:45	agree
+699	DATE(2024,12,25)-DATE(2024,1,1)	n:359.0	n:359	agree
+700	TEXT(Data!C2,"d mmm yyyy")	s:15 Jan 2024	s:15 Jan 2024	agree
+701	VLOOKUP(75,Tbl!A2:C6,2)	s:C	s:C	agree
+702	VLOOKUP(75,Tbl!A2:C6,2,TRUE)	s:C	s:C	agree
+703	VLOOKUP(80,Tbl!A2:C6,2,FALSE)	s:B	s:B	agree
+704	VLOOKUP(81,Tbl!A2:C6,2,FALSE)	e:#N/A	e:#N/A	agree
+705	VLOOKUP(-1,Tbl!A2:C6,2)	e:#N/A	e:#N/A	agree
+706	VLOOKUP(100,Tbl!A2:C6,3)	n:1.0	n:1	agree
+707	VLOOKUP(60,Tbl!A2:C6,4,FALSE)	e:#REF!	e:#REF!	agree
+708	VLOOKUP(60,Tbl!A2:C6,0,FALSE)	e:#VALUE!	e:#VALUE!	agree
+709	VLOOKUP("cherry",Data!B2:E11,4,FALSE)	n:2.0	n:2	agree
+710	VLOOKUP("CHERRY",Data!B2:E11,3,FALSE)	s:East	s:East	agree
+711	VLOOKUP("ch*",Data!B2:E11,4,FALSE)	n:2.0	n:2	agree
+712	VLOOKUP("b?nana",Data!B2:E11,4,FALSE)	n:7.0	n:7	agree
+713	VLOOKUP("apple",Data!B2:D11,3,FALSE)	s:East	s:East	agree
+714	HLOOKUP("Wheels",Tbl!E1:G3,2,TRUE)	n:9.0	n:9	agree
+715	HLOOKUP("Bearings",Tbl!E1:G3,3,FALSE)	n:7.0	n:7	agree
+716	HLOOKUP("B",Tbl!E1:G3,3,TRUE)	n:5.0	n:5	agree
+717	HLOOKUP("Bolts",Tbl!E1:G3,4)	e:#REF!	e:#REF!	agree
+718	LOOKUP(4.19,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	s:orange	s:orange	agree
+719	LOOKUP(5,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	s:orange	s:orange	agree
+720	LOOKUP(7.66,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	s:blue	s:blue	agree
+721	LOOKUP(0,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	e:#N/A	e:#N/A	agree
+722	LOOKUP(85,Tbl!A2:C6)	n:2.0	n:2	agree
+723	LOOKUP("C",{"a","b","c","d";1,2,3,4})	n:3.0	n:3	agree
+724	MATCH(39,{25,38,40,41})	n:2.0	n:2	agree
+725	MATCH(41,{25,38,40,41},0)	n:4.0	n:4	agree
+726	MATCH(40,{41,40,38,25},-1)	n:2.0	n:2	agree
+727	MATCH(26,{41,40,38,25},-1)	n:3.0	n:3	agree
+728	MATCH(24,{25,38,40,41})	e:#N/A	e:#N/A	agree
+729	MATCH("banana",Data!B2:B11,0)	n:2.0	n:2	agree
+730	MATCH("BANANA",Data!B2:B11,0)	n:2.0	n:2	agree
+731	MATCH("g*",Data!B2:B11,0)	n:7.0	n:7	agree
+732	MATCH(50,Data!A2:A11,0)	n:5.0	n:5	agree
+733	MATCH(TRUE,Data!F2:F11,0)	n:3.0	n:3	agree
+734	MATCH("6",Data!F2:F11,0)	n:6.0	n:6	agree
+735	MATCH(6,Data!F2:F11,0)	e:#N/A	e:#N/A	agree
+736	XMATCH(4,{1,2,3,4,5})	n:4.0	e:#NAME?	not in this Excel
+737	XMATCH(4.5,{1,2,3,4,5},1)	n:5.0	e:#NAME?	not in this Excel
+738	XMATCH(4.5,{1,2,3,4,5},-1)	n:4.0	e:#NAME?	not in this Excel
+739	XMATCH("gr*",Data!B2:B11,2)	n:7.0	e:#NAME?	not in this Excel
+740	XMATCH("apple",Data!B2:B11,0,-1)	n:8.0	e:#NAME?	not in this Excel
+741	XMATCH(6,{1,2,3,4,5})	e:#N/A	e:#NAME?	not in this Excel
+742	XLOOKUP("fig",Data!B2:B11,Data!A2:A11)	n:5.0	e:#NAME?	not in this Excel
+743	XLOOKUP("FIG",Data!B2:B11,Data!E2:E11)	n:6.0	e:#NAME?	not in this Excel
+744	XLOOKUP("zzz",Data!B2:B11,Data!A2:A11,"missing")	s:missing	e:#NAME?	not in this Excel
+745	XLOOKUP("zzz",Data!B2:B11,Data!A2:A11)	e:#N/A	e:#NAME?	not in this Excel
+746	XLOOKUP(35,Data!A2:A11,Data!B2:B11,,1)	s:date	e:#NAME?	not in this Excel
+747	XLOOKUP(35,Data!A2:A11,Data!B2:B11,,-1)	s:cherry	e:#NAME?	not in this Excel
+748	XLOOKUP("apple",Data!B2:B11,Data!A2:A11,,0,-1)	n:2.5	e:#NAME?	not in this Excel
+749	XLOOKUP("a?ple",Data!B2:B11,Data!A2:A11,,2)	n:10.0	e:#NAME?	not in this Excel
+750	SUM(XLOOKUP("cherry",Data!B2:B11,Data!A2:E11))	n:45414.0	e:#NAME?	not in this Excel
+751	XLOOKUP(75,Tbl!A2:A6,Tbl!B2:B6,,-1)	s:C	e:#NAME?	not in this Excel
+752	XLOOKUP(75,Tbl!A2:A6,Tbl!B2:B6,,1,2)	s:B	e:#NAME?	not in this Excel
+753	INDEX(Data!A2:G11,3,2)	s:cherry	s:cherry	agree
+754	INDEX(Data!A2:A11,4)	n:40.0	n:40	agree
+755	INDEX(Data!A2:G2,5)	n:3.0	n:3	agree
+756	INDEX(Data!A2:G11,11,1)	e:#REF!	e:#REF!	agree
+757	INDEX({1,2;3,4},2,2)	n:4.0	n:4	agree
+758	INDEX({1,2;3,4},1)	n:1.0	n:1	agree
+759	SUM(INDEX(Data!A2:E11,0,5))	n:55.0	n:55	agree
+760	SUM(INDEX(Data!A2:E11,2,0))	n:45378.0	n:45378	agree
+761	SUM(Data!A2:INDEX(Data!A2:A11,3))	n:60.0	n:60	agree
+762	INDEX((Data!A2:B3,Data!D2:E3),1,2,2)	n:3.0	n:3	agree
+763	ROW()	n:763.0	n:763	agree
+764	ROW(Data!C10)	n:10.0	n:10	agree
+765	ROW(Data!A5:B9)	e:#VALUE!	n:5	spill
+766	COLUMN()	n:2.0	n:2	agree
+767	COLUMN(Data!D2)	n:4.0	n:4	agree
+768	COLUMN(Data!C2:E9)	n:3.0	n:3	agree
+769	ROWS(Data!A2:A11)	n:10.0	n:10	agree
+770	ROWS({1,2;3,4;5,6})	n:3.0	n:3	agree
+771	COLUMNS(Data!A2:G11)	n:7.0	n:7	agree
+772	COLUMNS({1,2,3})	n:3.0	n:3	agree
+773	AREAS(Data!A2:B3)	n:1.0	n:1	agree
+774	AREAS((Data!A2:B3,Data!D2:E3,Data!G5))	n:3.0	n:3	agree
+775	OFFSET(Data!A2,2,0)	n:30.0	n:30	agree
+776	SUM(OFFSET(Data!A2,1,0,3,1))	n:90.0	n:90	agree
+777	SUM(OFFSET(Data!A2:A3,1,4,2,2))	n:9.0	n:9	agree
+778	OFFSET(Data!A2,-2,0)	e:#REF!	e:#REF!	agree
+779	ROWS(OFFSET(Data!A2,0,0,-3,1))	e:#REF!	e:#REF!	agree
+780	INDIRECT("Data!A3")	n:20.0	n:20	agree
+781	INDIRECT("Data!R4C2",FALSE)	s:cherry	s:cherry	agree
+782	SUM(INDIRECT("Data!A2:A5"))	n:100.0	n:100	agree
+783	SUM(INDIRECT("Data!E:E"))	n:55.0	n:55	agree
+784	INDIRECT("'Data'!B5")	s:date	s:date	agree
+785	INDIRECT("nonsense")	e:#REF!	e:#REF!	agree
+786	ADDRESS(2,3)	s:$C$2	s:$C$2	agree
+787	ADDRESS(2,3,2)	s:C$2	s:C$2	agree
+788	ADDRESS(2,3,2,FALSE)	s:R2C[3]	s:R2C[3]	agree
+789	ADDRESS(2,3,1,FALSE,"[Book1]Sheet1")	s:[Book1]Sheet1!R2C3	s:[Book1]Sheet1!R2C3	agree
+790	ADDRESS(2,3,1,FALSE,"EXCEL SHEET")	s:'EXCEL SHEET'!R2C3	s:'EXCEL SHEET'!R2C3	agree
+791	ADDRESS(5,28,4)	s:AB5	s:AB5	agree
+792	SUM(FILTER(Data!A2:A11,Data!D2:D11="East"))	n:45.0	e:#NAME?	not in this Excel
+793	ROWS(FILTER(Data!A2:A11,Data!A2:A11>20))	n:4.0	e:#NAME?	not in this Excel
+794	FILTER(Data!A2:A11,Data!A2:A11>1000,"none")	s:none	e:#NAME?	not in this Excel
+795	INDEX(FILTER(Data!B2:B11,Data!E2:E11>7),2)	s:apple	e:#NAME?	not in this Excel
+796	INDEX(SORT(Data!A2:A11),1)	n:-3.0	e:#NAME?	not in this Excel
+797	INDEX(SORT(Data!A2:A11,1,-1),2)	n:50.0	e:#NAME?	not in this Excel
+798	INDEX(SORT(Data!B2:B11),2)	s:apple	e:#NAME?	not in this Excel
+799	INDEX(SORT(Data!A2:E11,5,-1),1,2)	s:kiwi	e:#NAME?	not in this Excel
+800	INDEX(SORTBY(Data!B2:B11,Data!E2:E11,1),1)	s:grape	e:#NAME?	not in this Excel
+801	INDEX(SORTBY(Data!B2:B11,Data!D2:D11,1,Data!A2:A11,-1),2)	s:apple	e:#NAME?	not in this Excel
+802	ROWS(UNIQUE(Data!D2:D11))	n:4.0	e:#NAME?	not in this Excel
+803	ROWS(UNIQUE(Data!B2:B11))	n:8.0	e:#NAME?	not in this Excel
+804	INDEX(UNIQUE(Data!D2:D11),3)	s:North	e:#NAME?	not in this Excel
+805	ROWS(UNIQUE(Data!D2:D11,FALSE,TRUE))	n:1.0	e:#NAME?	not in this Excel
+806	SUM(TAKE(Data!A2:A11,3))	n:60.0	e:#NAME?	not in this Excel
+807	SUM(TAKE(Data!A2:A11,-2))	n:100.0	e:#NAME?	not in this Excel
+808	SUM(DROP(Data!A2:A11,8))	n:100.0	e:#NAME?	not in this Excel
+809	SUM(DROP(Data!A2:E11,9,4))	n:10.0	e:#NAME?	not in this Excel
+810	ROWS(VSTACK(Data!A2:A4,Data!A5:A6))	n:5.0	e:#NAME?	not in this Excel
+811	COLUMNS(HSTACK(Data!A2:B4,Data!E2:E4))	n:3.0	e:#NAME?	not in this Excel
+812	SUM(VSTACK({1,2},{3,4}))	n:10.0	e:#NAME?	not in this Excel
+813	ROWS(TOCOL(Data!A2:B4))	n:6.0	e:#NAME?	not in this Excel
+814	COLUMNS(TOROW(Data!F2:F11,1))	n:8.0	e:#NAME?	not in this Excel
+815	INDEX(TOCOL({1,2;3,4},0,TRUE),2)	n:3.0	e:#NAME?	not in this Excel
+816	SUM(CHOOSECOLS(Data!A2:E11,1,5))	n:309.5	e:#NAME?	not in this Excel
+817	SUM(CHOOSEROWS(Data!A2:A11,1,-1))	n:110.0	e:#NAME?	not in this Excel
+818	INDEX(CHOOSECOLS(Data!A2:E4,-1),2)	n:7.0	e:#NAME?	not in this Excel
+819	PMT(0.08/12,10,10000)	n:-1037.0320893591636	n:-1037.0320893591522	agree
+820	PMT(0.08/12,10,10000,0,1)	n:-1030.1643271779772	n:-1030.1643271779658	agree
+821	PMT(0.06/12,18*12,0,50000)	n:-129.0811608679954	n:-129.08116086799092	agree
+822	PMT(0,12,1200)	n:-100.0	n:-100	agree
+823	IPMT(0.1/12,1,3*12,8000)	n:-66.66666666666667	n:-66.666666666666671	agree
+824	IPMT(0.1,3,3,8000)	n:-292.4471299093658	n:-292.44712990936563	agree
+825	IPMT(0.1/12,1,36,8000,0,1)	n:0.0	n:0	agree
+826	PPMT(0.1/12,1,2*12,2000)	n:-75.62318600836664	n:-75.623186008366332	agree
+827	PPMT(0.08,10,10,200000)	n:-27598.053462421365	n:-27598.053462421372	agree
+828	PV(0.08/12,12*20,500)	n:-59777.14585118777	n:-59777.145851187823	agree
+829	PV(0.05,10,-100,-1000,1)	n:1424.695421105165	n:1424.6954211051648	agree
+830	FV(0.06/12,10,-200,-500,1)	n:2581.4033740601362	n:2581.4033740601185	agree
+831	FV(0.12/12,12,-1000)	n:12682.503013196976	n:12682.503013196976	agree
+832	FV(0.11/12,35,-2000,,1)	n:82846.24637190059	n:82846.246371900546	agree
+833	FV(0,10,-100)	n:1000.0	n:1000	agree
+834	NPER(0.12/12,-100,-1000,10000,1)	n:59.67386567429457	n:59.673865674294568	agree
+835	NPER(0.12/12,-100,-1000,10000)	n:60.08212285376166	n:60.082122853761661	agree
+836	NPER(0.12/12,-100,-1000)	n:-9.578594039813161	n:-9.5785940398131615	agree
+837	RATE(4*12,-200,8000)	n:0.007701472488202049	n:0.0077014724882013682	agree
+838	RATE(4*12,-200,8000)*12	n:0.09241766985842459	n:0.092417669858416415	agree
+839	RATE(10,-100,1000)	n:1.2345334901032218e-17	n:-1.9633517072925619E-10	close
+840	NPV(0.1,-10000,3000,4200,6800)	n:1188.4434123352216	n:1188.4434123352207	agree
+841	NPV(0.08,8000,9200,10000,12000,14500)-40000	n:1922.061554932363	n:1922.0615549323702	agree
+842	NPV(0.1,Data!E2:E6)	n:18.645832686540285	n:18.645832686540281	agree
+843	XNPV(0.09,{-10000,2750,4250,3250,2750},{39448,39508,39751,39859,39904})	n:2086.647602031535	n:2086.6476020315349	agree
+844	IRR({-70000,12000,15000,18000,21000})	n:-0.02124484827341096	n:-0.021244848273410888	agree
+845	IRR({-70000,12000,15000,18000,21000,26000})	n:0.08663094803653157	n:0.08663094803652216	agree
+846	IRR({-70000,12000,15000},-0.1)	n:-0.44350694133474056	n:-0.44350694133473989	agree
+847	IRR({100,200})	e:#NUM!	e:#NUM!	agree
+848	XIRR({-10000,2750,4250,3250,2750},{39448,39508,39751,39859,39904},0.1)	n:0.3733625335188316	n:0.3733625352382659	close
+849	MIRR({-120000,39000,30000,21000,37000,46000},0.1,0.12)	n:0.1260941303659051	n:0.12609413036590511	agree
+850	MIRR({-120000,39000,30000,21000},0.1,0.12)	n:-0.048044655249980806	n:-0.048044655249980806	agree
+851	SLN(30000,7500,10)	n:2250.0	n:2250	agree
+852	SYD(30000,7500,10,1)	n:4090.909090909091	n:4090.909090909091	agree
+853	SYD(30000,7500,10,10)	n:409.09090909090907	n:409.09090909090907	agree
+854	DDB(2400,300,10*365,1)	n:1.3150684931506476	n:1.3150684931506849	agree
+855	DDB(2400,300,10*12,1,2)	n:40.0	n:40	agree
+856	DDB(2400,300,10,1,2)	n:480.0	n:480	agree
+857	DDB(2400,300,10,2,1.5)	n:306.0000000000002	n:306	agree
+858	DDB(2400,300,10,10)	n:22.122547200000156	n:22.12254720000027	agree
+859	DB(1000000,100000,6,1,7)	n:186083.33333333334	n:186083.33333333334	agree
+860	DB(1000000,100000,6,2,7)	n:259639.41666666666	n:259639.41666666666	agree
+861	DB(1000000,100000,6,7,7)	n:15845.098473848071	n:15845.098473848073	agree
+862	DB(1000000,100000,6,3)	n:147939.759	n:147939.759	agree
+863	VDB(2400,300,10*365,0,1)	n:1.3150684931506476	n:1.3150684931506849	agree
+864	VDB(2400,300,10*12,0,1)	n:40.0	n:40	agree
+865	VDB(2400,300,10,0,0.875,1.5)	n:315.0	n:315	agree
+866	VDB(2400,300,10,6,10)	n:329.1456000000003	n:329.14560000000012	agree
+867	VDB(2400,300,10,0,10,2,TRUE)	n:2100.0	n:2100.0000000000009	agree
+868	EFFECT(0.0525,4)	n:0.05354266737075819	n:0.053542667370758412	agree
+869	NOMINAL(0.053543,4)	n:0.052500319868356016	n:0.052500319868356016	agree
+870	CUMIPMT(0.09/12,30*12,125000,13,24,0)	n:-11135.232130750845	n:-11135.232130750841	agree
+871	CUMIPMT(0.09/12,30*12,125000,1,1,0)	n:-937.5	n:-937.49999999999977	agree
+872	CUMPRINC(0.09/12,30*12,125000,13,24,0)	n:-934.1071234208764	n:-934.10712342089789	agree
+873	CUMPRINC(0.09/12,30*12,125000,1,1,0)	n:-68.27827118097673	n:-68.2782711809784	agree
+874	PDURATION(0.025,2000,2200)	n:3.859866162622655	n:3.8598661626226551	agree
+875	RRI(96,10000,11000)	n:0.0009933073762913303	n:0.00099330737629133026	agree
+876	ISPMT(0.1/12,1,3*12,8000000)	n:-64814.81481481482	n:-64814.814814814818	agree
+877	DOLLARDE(1.02,16)	n:1.125	n:1.125	agree
+878	DOLLARDE(1.1,32)	n:1.3125000000000002	n:1.3125000000000002	agree
+879	DOLLARFR(1.125,16)	n:1.02	n:1.02	agree
+880	DOLLARFR(1.125,32)	n:1.04	n:1.04	agree
+881	SUM(1/0,1)	e:#DIV/0!	e:#DIV/0!	agree
+882	AVERAGE(Data!A2:A11)+#REF!	e:#REF!	e:#REF!	agree
+883	VLOOKUP(1,1,1)	e:#N/A	e:#N/A	agree
+884	IF(#N/A,1,2)	e:#N/A	e:#N/A	agree
+885	LEFT(#DIV/0!,1)	e:#DIV/0!	e:#DIV/0!	agree
+886	1+"x"	e:#VALUE!	e:#VALUE!	agree
+887	SQRT(-1)	e:#NUM!	e:#NUM!	agree
+888	LN(-1)	e:#NUM!	e:#NUM!	agree
+889	LOG(1,1)	e:#DIV/0!	e:#DIV/0!	agree
+890	ASIN(2)	e:#NUM!	e:#NUM!	agree
+891	FACT(171)	e:#NUM!	e:#NUM!	agree
+892	POWER(-1,0.5)	e:#NUM!	e:#NUM!	agree
+893	MATCH(1,{2,3},0)	e:#N/A	e:#N/A	agree
+894	CHOOSE(0,1,2)	e:#VALUE!	e:#VALUE!	agree
+895	INDEX({1,2},3)	e:#REF!	e:#REF!	agree
+896	TEXT(1,1)	s:1	s:1	agree
+897	REPT("a",-1)	e:#VALUE!	e:#VALUE!	agree
+898	DATE(2024,1,1)/0	e:#DIV/0!	e:#DIV/0!	agree
+899	NOTAFUNCTION(1)	e:#NAME?	e:#NAME?	agree
+900	SUM(Data!A2:A11)/COUNT(Data!F5)	e:#DIV/0!	e:#DIV/0!	agree
+901	COUNTIF(Data!A2:A11,"<"&AVERAGE(Data!A2:A11))	n:6.0	n:6	agree
+902	SUMPRODUCT(--(Data!B2:B11="apple"))	n:2.0	n:2	agree
+903	SUMPRODUCT((Data!A2:A11>10)*(Data!E2:E11<8))	n:3.0	n:3	agree
+904	MAX(IF(Data!D2:D11="West",Data!A2:A11))	n:100.0	n:100	agree
+905	SUM(IF(Data!A2:A11>20,1,0))	n:4.0	n:4	agree
+906	SUM(Data!A2:A11*Data!E2:E11)	n:1837.0	n:1837	agree
+907	AVERAGE(IF(Data!E2:E11>5,Data!A2:A11))	n:33.5	n:33.5	agree
+908	SUM(LEN(Data!B2:B11))	n:49.0	n:49	agree
+909	SUM((Data!D2:D11="East")+(Data!D2:D11="West"))	n:7.0	n:7	agree
+910	INDEX(Data!B2:B11,MATCH(MAX(Data!A2:A11),Data!A2:A11,0))	s:kiwi	s:kiwi	agree
+911	INDEX(Data!D2:D11,MATCH(MIN(Data!E2:E11),Data!E2:E11,0))	s:South	s:South	agree
+912	VLOOKUP(Data!B5,Data!B2:E11,4,FALSE)*2	n:18.0	n:18	agree
+913	ROUND(AVERAGE(Data!A2:A11),2)	n:25.45	n:25.45	agree
+914	TEXT(SUM(Data!A2:A11),"#,##0.00")	s:254.50	s:254.50	agree
+915	CONCAT(LEFT(Data!B2:B4,1))	s:abc	s:abc	agree
+916	UPPER(LEFT(Data!B2,1))&MID(Data!B2,2,100)	s:Apple	s:Apple	agree
+917	DATEDIF(MIN(Data!C2:C11),MAX(Data!C2:C11),"d")	n:373.0	n:373	agree
+918	SUMPRODUCT((MONTH(Data!C2:C11)=1)*Data!A2:A11)	n:7.0	n:7	agree
+919	COUNT(UNIQUE(Data!E2:E11))	n:10.0	n:0	not in this Excel
+920	ISFORMULA(Cases!B2)	b:TRUE	b:TRUE	agree
+921	ISFORMULA(Data!A2)	b:FALSE	b:FALSE	agree
+922	LENB("abc")	n:3.0	n:3	agree
+923	LEFTB("abcdef",2)	s:ab	s:ab	agree
+924	RIGHTB("abcdef",3)	s:def	s:def	agree
+925	MIDB("abcdef",2,3)	s:bcd	s:bcd	agree
+926	LET(x,2,x*3)	n:6.0	e:#NAME?	not in this Excel
+927	LET(x,Data!A2,y,Data!A3,x+y)	n:30.0	e:#NAME?	not in this Excel
+928	LET(total,SUM(Data!A2:A11),n,COUNT(Data!A2:A11),total/n)	n:25.45	e:#NAME?	not in this Excel
+929	LET(s,SEQUENCE(4),SUM(s*s))	n:30.0	e:#NAME?	not in this Excel
+930	LET(a,"ab",b,UPPER(a),b&a)	s:ABab	e:#NAME?	not in this Excel
+931	LET(x,5,LET(y,x+1,x*y))	n:30.0	e:#NAME?	not in this Excel
+932	LET(x,10,IF(x>5,"big","small"))	s:big	e:#NAME?	not in this Excel
+933	LET(r,FILTER(Data!A2:A11,Data!A2:A11>20),ROWS(r))	n:4.0	e:#NAME?	not in this Excel
+934	LET(rate,0.05/12,n,360,PMT(rate,n,-250000))	n:1342.0540575303494	e:#NAME?	not in this Excel
+935	LET(x,Data!A2:A11,MAX(x)-MIN(x))	n:103.0	e:#NAME?	not in this Excel

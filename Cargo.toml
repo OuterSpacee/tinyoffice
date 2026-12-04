@@ -1,0 +1,40 @@
+[package]
+name = "tinyoffice"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Tiny headless office-document engine for agents: docx, xlsx, pptx read/create/edit/render plus a spreadsheet formula engine"
+repository = "https://github.com/OuterSpacee/tinyoffice"
+readme = "README.md"
+keywords = ["docx", "xlsx", "pptx", "pdf", "spreadsheet"]
+categories = ["command-line-utilities", "parser-implementations"]
+rust-version = "1.80"
+
+[lib]
+name = "tinyoffice"
+path = "src/lib.rs"
+
+[[bin]]
+name = "tinyoffice"
+path = "src/main.rs"
+
+[dependencies]
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
+zune-jpeg = { version = "0.4", default-features = false, features = ["std"] }
+
+[workspace]
+members = [".", "wasm"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 1
+
+[profile.test]
+opt-level = 1

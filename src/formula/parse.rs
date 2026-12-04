@@ -1,0 +1,1287 @@
+//! Excel formula grammar: tokenizer, precedence-climbing parser and printer.
+//!
+//! Operator precedence, highest first: `:` (range), space (intersection),
+//! `,` (union, inside parentheses), unary `-`/`+`, `%`, `^`, `* /`, `+ -`,
+//! `&`, comparisons. Note that negation binds tighter than `^`, so `-2^2` is 4.
+
+use crate::sheet::refs::{col_index, quote_sheet, MAX_COLS, MAX_ROWS};
+use crate::Error;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum XlError {
+    Null,
+    Div0,
+    Value,
+    Ref,
+    Name,
+    Num,
+    NA,
+    GettingData,
+    Spill,
+    Calc,
+}
+
+impl XlError {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            XlError::Null => "#NULL!",
+            XlError::Div0 => "#DIV/0!",
+            XlError::Value => "#VALUE!",
+            XlError::Ref => "#REF!",
+            XlError::Name => "#NAME?",
+            XlError::Num => "#NUM!",
+            XlError::NA => "#N/A",
+            XlError::GettingData => "#GETTING_DATA",
+            XlError::Spill => "#SPILL!",
+            XlError::Calc => "#CALC!",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<XlError> {
+        Some(match s.to_ascii_uppercase().as_str() {
+            "#NULL!" => XlError::Null,
+            "#DIV/0!" => XlError::Div0,
+            "#VALUE!" => XlError::Value,
+            "#REF!" => XlError::Ref,
+            "#NAME?" => XlError::Name,
+            "#NUM!" => XlError::Num,
+            "#N/A" => XlError::NA,
+            "#GETTING_DATA" => XlError::GettingData,
+            "#SPILL!" => XlError::Spill,
+            "#CALC!" => XlError::Calc,
+            _ => return None,
+        })
+    }
+
+    /// ERROR.TYPE code.
+    pub fn code(&self) -> f64 {
+        match self {
+            XlError::Null => 1.0,
+            XlError::Div0 => 2.0,
+            XlError::Value => 3.0,
+            XlError::Ref => 4.0,
+            XlError::Name => 5.0,
+            XlError::Num => 6.0,
+            XlError::NA => 7.0,
+            XlError::GettingData => 8.0,
+            XlError::Spill => 9.0,
+            XlError::Calc => 14.0,
+        }
+    }
+}
+
+impl std::fmt::Display for XlError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Coord {
+    pub idx: u32,
+    pub abs: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RefKind {
+    Cell,
+    Area,
+    Cols,
+    Rows,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RefExpr {
+    pub sheet: Option<String>,
+    /// Last sheet of a 3D reference (`Sheet1:Sheet3!A1`).
+    pub sheet2: Option<String>,
+    pub kind: RefKind,
+    pub r0: Coord,
+    pub c0: Coord,
+    pub r1: Coord,
+    pub c1: Coord,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BinOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Pow,
+    Concat,
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    Range,
+    Union,
+    Isect,
+}
+
+impl BinOp {
+    fn sym(&self) -> &'static str {
+        match self {
+            BinOp::Add => "+",
+            BinOp::Sub => "-",
+            BinOp::Mul => "*",
+            BinOp::Div => "/",
+            BinOp::Pow => "^",
+            BinOp::Concat => "&",
+            BinOp::Eq => "=",
+            BinOp::Ne => "<>",
+            BinOp::Lt => "<",
+            BinOp::Le => "<=",
+            BinOp::Gt => ">",
+            BinOp::Ge => ">=",
+            BinOp::Range => ":",
+            BinOp::Union => ",",
+            BinOp::Isect => " ",
+        }
+    }
+    fn prec(&self) -> u8 {
+        match self {
+            BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => 1,
+            BinOp::Concat => 2,
+            BinOp::Add | BinOp::Sub => 3,
+            BinOp::Mul | BinOp::Div => 4,
+            BinOp::Pow => 5,
+            BinOp::Union => 8,
+            BinOp::Isect => 9,
+            BinOp::Range => 10,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Expr {
+    Num(f64),
+    Str(String),
+    Bool(bool),
+    Err(XlError),
+    Array(Vec<Vec<Expr>>),
+    Ref(RefExpr),
+    /// Defined name, optionally qualified with a sheet (`Sheet1!Name`).
+    Name(Option<String>, String),
+    /// Upper-case function name without any `_xlfn.` prefix.
+    Func(String, Vec<Expr>),
+    Neg(Box<Expr>),
+    Pos(Box<Expr>),
+    Pct(Box<Expr>),
+    Bin(BinOp, Box<Expr>, Box<Expr>),
+    /// Omitted argument, as in `IF(A1,,1)`.
+    Missing,
+}
+
+// ------------------------------------------------------------------ lexer
+
+#[derive(Clone, Debug, PartialEq)]
+enum Tk {
+    Num(f64),
+    Str(String),
+    Err(XlError),
+    Word(String),
+    Quoted(String),
+    Bang,
+    Colon,
+    Op(&'static str),
+    LParen,
+    RParen,
+    LBrace,
+    RBrace,
+    Comma,
+    Semi,
+    /// `#` right after a cell reference: the spill range operator (`A1#`).
+    Hash,
+    End,
+}
+
+#[derive(Clone, Debug)]
+struct Token {
+    tk: Tk,
+    space: bool,
+}
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | '.' | '$' | '\\' | '?')
+}
+
+fn lex(src: &str) -> Result<Vec<Token>, Error> {
+    let chars: Vec<char> = src.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    let mut space = false;
+    let err = |m: &str| Error::new(format!("formula: {m} in `{src}`"));
+    while i < chars.len() {
+        let c = chars[i];
+        if c.is_whitespace() {
+            space = true;
+            i += 1;
+            continue;
+        }
+        let tk = match c {
+            '"' => {
+                let mut s = String::new();
+                i += 1;
+                loop {
+                    if i >= chars.len() {
+                        return Err(err("unterminated string"));
+                    }
+                    if chars[i] == '"' {
+                        if i + 1 < chars.len() && chars[i + 1] == '"' {
+                            s.push('"');
+                            i += 2;
+                            continue;
+                        }
+                        i += 1;
+                        break;
+                    }
+                    s.push(chars[i]);
+                    i += 1;
+                }
+                Tk::Str(s)
+            }
+            '\'' => {
+                let mut s = String::new();
+                i += 1;
+                loop {
+                    if i >= chars.len() {
+                        return Err(err("unterminated sheet name"));
+                    }
+                    if chars[i] == '\'' {
+                        if i + 1 < chars.len() && chars[i + 1] == '\'' {
+                            s.push('\'');
+                            i += 2;
+                            continue;
+                        }
+                        i += 1;
+                        break;
+                    }
+                    s.push(chars[i]);
+                    i += 1;
+                }
+                Tk::Quoted(s)
+            }
+            '#' if i > 0 && !space && (is_word_char(chars[i - 1])) => {
+                i += 1;
+                Tk::Hash
+            }
+            '#' => {
+                let rest: String = chars[i..].iter().take(14).collect();
+                let up = rest.to_ascii_uppercase();
+                let mut found = None;
+                for e in ["#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA", "#SPILL!", "#CALC!"] {
+                    if up.starts_with(e) {
+                        found = Some(e);
+                        break;
+                    }
+                }
+                match found {
+                    Some(e) => {
+                        i += e.chars().count();
+                        Tk::Err(XlError::parse(e).unwrap_or(XlError::Value))
+                    }
+                    None => return Err(err("unknown error literal")),
+                }
+            }
+            '0'..='9' | '.' if c != '.' || chars.get(i + 1).is_some_and(|d| d.is_ascii_digit()) => {
+                let start = i;
+                while i < chars.len() && chars[i].is_ascii_digit() {
+                    i += 1;
+                }
+                if i < chars.len() && chars[i] == '.' {
+                    i += 1;
+                    while i < chars.len() && chars[i].is_ascii_digit() {
+                        i += 1;
+                    }
+                }
+                if i < chars.len() && (chars[i] == 'e' || chars[i] == 'E') {
+                    let save = i;
+                    i += 1;
+                    if i < chars.len() && (chars[i] == '+' || chars[i] == '-') {
+                        i += 1;
+                    }
+                    if i < chars.len() && chars[i].is_ascii_digit() {
+                        while i < chars.len() && chars[i].is_ascii_digit() {
+                            i += 1;
+                        }
+                    } else {
+                        i = save;
+                    }
+                }
+                // A number directly followed by letters is part of a word (e.g. a name like 1ST is invalid anyway).
+                if i < chars.len() && (chars[i].is_alphabetic() || chars[i] == '_') {
+                    while i < chars.len() && is_word_char(chars[i]) {
+                        i += 1;
+                    }
+                    let w: String = chars[start..i].iter().collect();
+                    out.push(Token { tk: Tk::Word(w), space });
+                    space = false;
+                    continue;
+                }
+                let s: String = chars[start..i].iter().collect();
+                let v: f64 = cut_to_15_digits(&s).parse().map_err(|_| err("bad number"))?;
+                out.push(Token { tk: Tk::Num(v), space });
+                space = false;
+                continue;
+            }
+            '!' => {
+                i += 1;
+                Tk::Bang
+            }
+            ':' => {
+                i += 1;
+                Tk::Colon
+            }
+            '(' => {
+                i += 1;
+                Tk::LParen
+            }
+            ')' => {
+                i += 1;
+                Tk::RParen
+            }
+            '{' => {
+                i += 1;
+                Tk::LBrace
+            }
+            '}' => {
+                i += 1;
+                Tk::RBrace
+            }
+            ',' => {
+                i += 1;
+                Tk::Comma
+            }
+            ';' => {
+                i += 1;
+                Tk::Semi
+            }
+            '+' | '-' | '*' | '/' | '^' | '&' | '%' | '=' => {
+                i += 1;
+                Tk::Op(match c {
+                    '+' => "+",
+                    '-' => "-",
+                    '*' => "*",
+                    '/' => "/",
+                    '^' => "^",
+                    '&' => "&",
+                    '%' => "%",
+                    _ => "=",
+                })
+            }
+            '<' => {
+                if chars.get(i + 1) == Some(&'=') {
+                    i += 2;
+                    Tk::Op("<=")
+                } else if chars.get(i + 1) == Some(&'>') {
+                    i += 2;
+                    Tk::Op("<>")
+                } else {
+                    i += 1;
+                    Tk::Op("<")
+                }
+            }
+            '>' => {
+                if chars.get(i + 1) == Some(&'=') {
+                    i += 2;
+                    Tk::Op(">=")
+                } else {
+                    i += 1;
+                    Tk::Op(">")
+                }
+            }
+            '@' => {
+                // Implicit-intersection operator: our evaluation of plain formulas already
+                // applies implicit intersection, so it is a no-op.
+                i += 1;
+                space = false;
+                continue;
+            }
+            c if is_word_char(c) => {
+                let start = i;
+                while i < chars.len() && is_word_char(chars[i]) {
+                    i += 1;
+                }
+                // Structured references like Table1[Col] are not supported.
+                if i < chars.len() && chars[i] == '[' {
+                    return Err(err("structured (table) references are not supported"));
+                }
+                Tk::Word(chars[start..i].iter().collect())
+            }
+            '[' => return Err(err("external workbook references are not supported")),
+            _ => return Err(err(&format!("unexpected character '{c}'"))),
+        };
+        out.push(Token { tk, space });
+        space = false;
+    }
+    out.push(Token { tk: Tk::End, space });
+    Ok(out)
+}
+
+// ------------------------------------------------------------------ reference parsing
+
+/// Parse `A1`, `$A$1` into a cell coordinate pair.
+fn cell_coords(w: &str) -> Option<(Coord, Coord)> {
+    let b = w.as_bytes();
+    let mut i = 0;
+    let cabs = b.first() == Some(&b'$');
+    if cabs {
+        i += 1;
+    }
+    let cs = i;
+    while i < b.len() && b[i].is_ascii_alphabetic() {
+        i += 1;
+    }
+    if i == cs || i - cs > 3 {
+        return None;
+    }
+    let col = col_index(&w[cs..i])?;
+    let rabs = b.get(i) == Some(&b'$');
+    if rabs {
+        i += 1;
+    }
+    let rs = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i != b.len() || rs == i {
+        return None;
+    }
+    let row: u32 = w[rs..].parse().ok()?;
+    if row == 0 || row > MAX_ROWS {
+        return None;
+    }
+    Some((Coord { idx: row - 1, abs: rabs }, Coord { idx: col, abs: cabs }))
+}
+
+fn col_coord(w: &str) -> Option<Coord> {
+    let (abs, rest) = match w.strip_prefix('$') {
+        Some(r) => (true, r),
+        None => (false, w),
+    };
+    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    col_index(rest).map(|idx| Coord { idx, abs })
+}
+
+fn row_coord_word(w: &str) -> Option<Coord> {
+    let (abs, rest) = match w.strip_prefix('$') {
+        Some(r) => (true, r),
+        None => (false, w),
+    };
+    if rest.is_empty() || !rest.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let r: u32 = rest.parse().ok()?;
+    if r == 0 || r > MAX_ROWS {
+        return None;
+    }
+    Some(Coord { idx: r - 1, abs })
+}
+
+fn row_coord_num(n: f64) -> Option<Coord> {
+    if n.fract() != 0.0 || n < 1.0 || n > MAX_ROWS as f64 {
+        return None;
+    }
+    Some(Coord { idx: n as u32 - 1, abs: false })
+}
+
+// ------------------------------------------------------------------ parser
+
+struct Parser {
+    toks: Vec<Token>,
+    i: usize,
+    src: String,
+}
+
+pub fn parse(src: &str) -> Result<Expr, Error> {
+    let s = src.trim();
+    let s = s.strip_prefix('=').unwrap_or(s);
+    let toks = lex(s)?;
+    let mut p = Parser { toks, i: 0, src: s.to_string() };
+    let e = p.expr()?;
+    if p.peek() != &Tk::End {
+        return Err(p.err("unexpected token"));
+    }
+    Ok(e)
+}
+
+impl Parser {
+    fn peek(&self) -> &Tk {
+        &self.toks[self.i].tk
+    }
+    fn peek_at(&self, k: usize) -> &Tk {
+        self.toks.get(self.i + k).map(|t| &t.tk).unwrap_or(&Tk::End)
+    }
+    fn next(&mut self) -> Tk {
+        let t = self.toks[self.i].tk.clone();
+        if self.i + 1 < self.toks.len() {
+            self.i += 1;
+        }
+        t
+    }
+    fn err(&self, m: &str) -> Error {
+        Error::new(format!("formula: {m} in `{}`", self.src))
+    }
+
+    fn expr(&mut self) -> Result<Expr, Error> {
+        self.binary(1)
+    }
+
+    fn binop(&self) -> Option<BinOp> {
+        match self.peek() {
+            Tk::Op("=") => Some(BinOp::Eq),
+            Tk::Op("<>") => Some(BinOp::Ne),
+            Tk::Op("<") => Some(BinOp::Lt),
+            Tk::Op("<=") => Some(BinOp::Le),
+            Tk::Op(">") => Some(BinOp::Gt),
+            Tk::Op(">=") => Some(BinOp::Ge),
+            Tk::Op("&") => Some(BinOp::Concat),
+            Tk::Op("+") => Some(BinOp::Add),
+            Tk::Op("-") => Some(BinOp::Sub),
+            Tk::Op("*") => Some(BinOp::Mul),
+            Tk::Op("/") => Some(BinOp::Div),
+            Tk::Op("^") => Some(BinOp::Pow),
+            _ => None,
+        }
+    }
+
+    fn binary(&mut self, min_prec: u8) -> Result<Expr, Error> {
+        let mut lhs = self.postfix()?;
+        loop {
+            let op = match self.binop() {
+                Some(op) if op.prec() >= min_prec => op,
+                _ => break,
+            };
+            self.next();
+            let rhs = self.binary(op.prec() + 1)?;
+            lhs = Expr::Bin(op, Box::new(lhs), Box::new(rhs));
+        }
+        Ok(lhs)
+    }
+
+    /// unary prefix and percent postfix
+    fn postfix(&mut self) -> Result<Expr, Error> {
+        let mut e = self.unary()?;
+        while self.peek() == &Tk::Op("%") {
+            self.next();
+            e = Expr::Pct(Box::new(e));
+        }
+        Ok(e)
+    }
+
+    fn unary(&mut self) -> Result<Expr, Error> {
+        match self.peek() {
+            Tk::Op("-") => {
+                self.next();
+                let e = self.unary()?;
+                Ok(Expr::Neg(Box::new(e)))
+            }
+            Tk::Op("+") => {
+                self.next();
+                let e = self.unary()?;
+                Ok(Expr::Pos(Box::new(e)))
+            }
+            _ => self.isect(),
+        }
+    }
+
+    fn starts_primary(&self) -> bool {
+        matches!(self.peek(), Tk::Word(_) | Tk::Quoted(_) | Tk::LParen | Tk::Num(_))
+    }
+
+    fn isect(&mut self) -> Result<Expr, Error> {
+        let mut e = self.range()?;
+        while self.toks[self.i].space && self.starts_primary() && is_reference_like(&e) {
+            let rhs = self.range()?;
+            e = Expr::Bin(BinOp::Isect, Box::new(e), Box::new(rhs));
+        }
+        Ok(e)
+    }
+
+    fn range(&mut self) -> Result<Expr, Error> {
+        let mut e = self.primary()?;
+        while self.peek() == &Tk::Colon {
+            self.next();
+            let rhs = self.primary()?;
+            e = Expr::Bin(BinOp::Range, Box::new(e), Box::new(rhs));
+        }
+        Ok(e)
+    }
+
+    fn sheet_prefix(&mut self) -> Option<(String, Option<String>)> {
+        // Word|Quoted '!'   or   Word ':' Word '!'
+        let name1 = match self.peek() {
+            Tk::Word(w) => w.clone(),
+            Tk::Quoted(q) => q.clone(),
+            _ => return None,
+        };
+        if self.peek_at(1) == &Tk::Bang {
+            self.next();
+            self.next();
+            return Some((name1, None));
+        }
+        if self.peek_at(1) == &Tk::Colon && self.peek_at(3) == &Tk::Bang {
+            if let Tk::Word(w2) | Tk::Quoted(w2) = self.peek_at(2).clone() {
+                self.next();
+                self.next();
+                self.next();
+                self.next();
+                return Some((name1, Some(w2)));
+            }
+        }
+        None
+    }
+
+    fn primary(&mut self) -> Result<Expr, Error> {
+        let sheet = self.sheet_prefix();
+        let (sheet, sheet2) = match sheet {
+            Some((a, b)) => (Some(a), b),
+            None => (None, None),
+        };
+        let tok = self.next();
+        match tok {
+            Tk::Num(n) => {
+                // Row range like 1:3.
+                if self.peek() == &Tk::Colon {
+                    if let Some(r0) = row_coord_num(n) {
+                        let r1 = match self.peek_at(1).clone() {
+                            Tk::Num(m) => row_coord_num(m),
+                            Tk::Word(w) => row_coord_word(&w),
+                            _ => None,
+                        };
+                        if let Some(r1) = r1 {
+                            self.next();
+                            self.next();
+                            return Ok(rows_ref(sheet, sheet2, r0, r1));
+                        }
+                    }
+                }
+                if sheet.is_some() {
+                    return Err(self.err("expected a reference after '!'"));
+                }
+                Ok(Expr::Num(n))
+            }
+            Tk::Str(s) => {
+                if sheet.is_some() {
+                    return Err(self.err("expected a reference after '!'"));
+                }
+                Ok(Expr::Str(s))
+            }
+            Tk::Err(e) => Ok(Expr::Err(e)),
+            Tk::LParen => {
+                if sheet.is_some() {
+                    return Err(self.err("expected a reference after '!'"));
+                }
+                let mut e = self.expr()?;
+                while self.peek() == &Tk::Comma {
+                    self.next();
+                    let rhs = self.expr()?;
+                    e = Expr::Bin(BinOp::Union, Box::new(e), Box::new(rhs));
+                }
+                if self.next() != Tk::RParen {
+                    return Err(self.err("expected ')'"));
+                }
+                Ok(paren(e))
+            }
+            Tk::LBrace => self.array(),
+            Tk::Word(w) => {
+                // Cell or area.
+                if let Some((r0, c0)) = cell_coords(&w) {
+                    if self.peek() == &Tk::Colon {
+                        if let Tk::Word(w2) = self.peek_at(1).clone() {
+                            if let Some((r1, c1)) = cell_coords(&w2) {
+                                self.next();
+                                self.next();
+                                return Ok(Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Area, r0, c0, r1, c1 }));
+                            }
+                        }
+                    }
+                    if self.peek() == &Tk::Hash {
+                        self.next();
+                        let r = Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cell, r0, c0, r1: r0, c1: c0 });
+                        return Ok(Expr::Func("ANCHORARRAY".into(), vec![r]));
+                    }
+                    if self.peek() != &Tk::LParen {
+                        return Ok(Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cell, r0, c0, r1: r0, c1: c0 }));
+                    }
+                }
+                // Column range A:C.
+                if let Some(c0) = col_coord(&w) {
+                    if self.peek() == &Tk::Colon {
+                        if let Tk::Word(w2) = self.peek_at(1).clone() {
+                            if let Some(c1) = col_coord(&w2) {
+                                self.next();
+                                self.next();
+                                return Ok(cols_ref(sheet, sheet2, c0, c1));
+                            }
+                        }
+                    }
+                }
+                // Row range $1:$3.
+                if let Some(r0) = row_coord_word(&w) {
+                    if self.peek() == &Tk::Colon {
+                        let r1 = match self.peek_at(1).clone() {
+                            Tk::Num(m) => row_coord_num(m),
+                            Tk::Word(w2) => row_coord_word(&w2),
+                            _ => None,
+                        };
+                        if let Some(r1) = r1 {
+                            self.next();
+                            self.next();
+                            return Ok(rows_ref(sheet, sheet2, r0, r1));
+                        }
+                    }
+                }
+                if self.peek() == &Tk::LParen && sheet.is_none() {
+                    self.next();
+                    let name = normalize_fn_name(&w);
+                    let args = self.args()?;
+                    return Ok(Expr::Func(name, args));
+                }
+                let up = w.to_ascii_uppercase();
+                if sheet.is_none() && (up == "TRUE" || up == "FALSE") {
+                    return Ok(Expr::Bool(up == "TRUE"));
+                }
+                // LET parameters are stored in files as `_xlpm.name`.
+                let w = match w.get(..6) {
+                    Some(p) if p.eq_ignore_ascii_case("_xlpm.") => w[6..].to_string(),
+                    _ => w,
+                };
+                Ok(Expr::Name(sheet, w))
+            }
+            Tk::Quoted(_) => Err(self.err("expected '!' after sheet name")),
+            Tk::End => Err(self.err("unexpected end of formula")),
+            _ => Err(self.err("unexpected token")),
+        }
+    }
+
+    fn args(&mut self) -> Result<Vec<Expr>, Error> {
+        let mut args = Vec::new();
+        if self.peek() == &Tk::RParen {
+            self.next();
+            return Ok(args);
+        }
+        loop {
+            if matches!(self.peek(), Tk::Comma | Tk::RParen) {
+                args.push(Expr::Missing);
+            } else {
+                args.push(self.expr()?);
+            }
+            match self.next() {
+                Tk::Comma => continue,
+                Tk::RParen => break,
+                _ => return Err(self.err("expected ',' or ')' in argument list")),
+            }
+        }
+        if args.len() > 255 {
+            return Err(self.err("too many arguments"));
+        }
+        Ok(args)
+    }
+
+    fn array(&mut self) -> Result<Expr, Error> {
+        let mut rows = vec![Vec::new()];
+        loop {
+            let neg = if self.peek() == &Tk::Op("-") {
+                self.next();
+                true
+            } else {
+                if self.peek() == &Tk::Op("+") {
+                    self.next();
+                }
+                false
+            };
+            let v = match self.next() {
+                Tk::Num(n) => Expr::Num(if neg { -n } else { n }),
+                Tk::Str(s) if !neg => Expr::Str(s),
+                Tk::Err(e) if !neg => Expr::Err(e),
+                Tk::Word(w) if !neg && (w.eq_ignore_ascii_case("TRUE") || w.eq_ignore_ascii_case("FALSE")) => {
+                    Expr::Bool(w.eq_ignore_ascii_case("TRUE"))
+                }
+                _ => return Err(self.err("array constants may only contain numbers, text, logical values or errors")),
+            };
+            if let Some(r) = rows.last_mut() { r.push(v) }
+            match self.next() {
+                Tk::Comma => {}
+                Tk::Semi => rows.push(Vec::new()),
+                Tk::RBrace => break,
+                _ => return Err(self.err("expected ',', ';' or '}' in array constant")),
+            }
+        }
+        let w = rows[0].len();
+        if rows.iter().any(|r| r.len() != w) {
+            return Err(self.err("array constant rows must have equal length"));
+        }
+        Ok(Expr::Array(rows))
+    }
+}
+
+/// Parentheses are not kept in the tree; a parenthesised union stays a union.
+fn paren(e: Expr) -> Expr {
+    e
+}
+
+fn is_reference_like(e: &Expr) -> bool {
+    match e {
+        Expr::Ref(_) | Expr::Name(..) => true,
+        Expr::Func(n, _) => matches!(n.as_str(), "INDEX" | "OFFSET" | "INDIRECT" | "CHOOSE" | "IF"),
+        Expr::Bin(BinOp::Range | BinOp::Isect | BinOp::Union, ..) => true,
+        _ => false,
+    }
+}
+
+fn cols_ref(sheet: Option<String>, sheet2: Option<String>, c0: Coord, c1: Coord) -> Expr {
+    Expr::Ref(RefExpr {
+        sheet,
+        sheet2,
+        kind: RefKind::Cols,
+        r0: Coord { idx: 0, abs: true },
+        c0,
+        r1: Coord { idx: MAX_ROWS - 1, abs: true },
+        c1,
+    })
+}
+
+fn rows_ref(sheet: Option<String>, sheet2: Option<String>, r0: Coord, r1: Coord) -> Expr {
+    Expr::Ref(RefExpr {
+        sheet,
+        sheet2,
+        kind: RefKind::Rows,
+        r0,
+        c0: Coord { idx: 0, abs: true },
+        r1,
+        c1: Coord { idx: MAX_COLS - 1, abs: true },
+    })
+}
+
+/// A number as Excel reads it in a formula: digits after the 15th
+/// significant one are dropped, not rounded (`=0.1234567890123456&""` is
+/// 0.123456789012345 in Excel, and 12345678901234567890 becomes
+/// 12345678901234500000).
+fn cut_to_15_digits(lit: &str) -> String {
+    let mut out = String::with_capacity(lit.len());
+    let mut significant = 0;
+    let mut in_exponent = false;
+    for c in lit.chars() {
+        if in_exponent || !c.is_ascii_digit() {
+            in_exponent |= c == 'e' || c == 'E';
+            out.push(c);
+        } else if significant == 0 && c == '0' {
+            out.push(c);
+        } else {
+            significant += 1;
+            out.push(if significant > 15 { '0' } else { c });
+        }
+    }
+    out
+}
+
+/// Strip `_xlfn.` / `_xlws.` prefixes and upper-case.
+pub fn normalize_fn_name(w: &str) -> String {
+    let mut u = w.to_ascii_uppercase();
+    loop {
+        if let Some(r) = u.strip_prefix("_XLFN.") {
+            u = r.to_string();
+        } else if let Some(r) = u.strip_prefix("_XLWS.") {
+            u = r.to_string();
+        } else {
+            break;
+        }
+    }
+    u
+}
+
+/// Functions Excel stores with the `_xlfn.` prefix (introduced after 2007).
+pub fn needs_xlfn(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "FILTER" | "SORT" => "_xlfn._xlws.",
+        "XLOOKUP" | "XMATCH" | "IFS" | "SWITCH" | "MAXIFS" | "MINIFS" | "CONCAT" | "TEXTJOIN" | "STDEV.S" | "STDEV.P"
+        | "VAR.S" | "VAR.P" | "MODE.SNGL" | "PERCENTILE.INC" | "PERCENTILE.EXC" | "QUARTILE.INC" | "QUARTILE.EXC"
+        | "RANK.EQ" | "RANK.AVG" | "NORM.DIST" | "NORM.S.DIST" | "NORM.INV" | "NORM.S.INV" | "CEILING.MATH"
+        | "FLOOR.MATH" | "COVARIANCE.P" | "COVARIANCE.S" | "FORECAST.LINEAR" | "ISOWEEKNUM" | "DAYS" | "IFNA"
+        | "XOR" | "UNICHAR" | "UNICODE" | "NUMBERVALUE" | "TEXTBEFORE" | "TEXTAFTER" | "UNIQUE" | "SEQUENCE"
+        | "SORTBY" | "LET" | "CEILING.PRECISE" | "FLOOR.PRECISE" | "T.DIST" | "EXPON.DIST" | "BINOM.DIST"
+        | "POISSON.DIST" | "CHISQ.DIST" | "GAMMA" | "MODE.MULT" | "PERCENTRANK.INC" | "PERCENTRANK.EXC"
+        | "ISFORMULA" | "FORMULATEXT" | "AGGREGATE" | "BITAND" | "BITOR"
+        | "BITXOR" | "ARABIC" | "BASE" | "DECIMAL" | "COT" | "CSC" | "SEC" | "ACOT" | "PDURATION" | "RRI"
+        | "TOCOL" | "TOROW" | "VSTACK" | "HSTACK" | "TAKE" | "DROP" | "CHOOSECOLS" | "CHOOSEROWS" | "TEXTSPLIT"
+        | "VALUETOTEXT" | "ARRAYTOTEXT" | "RANDARRAY" | "LAMBDA" | "COMBINA" | "PERMUTATIONA" | "SHEET" | "SHEETS"
+        | "IFERROR.NA" | "ANCHORARRAY" => "_xlfn.",
+        _ => return None,
+    })
+}
+
+// ------------------------------------------------------------------ printer
+
+fn fmt_num(n: f64) -> String {
+    crate::sheet::num::number_to_text(n)
+}
+
+fn coord_col(c: Coord) -> String {
+    format!("{}{}", if c.abs { "$" } else { "" }, crate::sheet::refs::col_name(c.idx))
+}
+fn coord_row(c: Coord) -> String {
+    format!("{}{}", if c.abs { "$" } else { "" }, c.idx + 1)
+}
+
+fn sheet_prefix(r: &RefExpr) -> String {
+    match (&r.sheet, &r.sheet2) {
+        (Some(a), Some(b)) => {
+            let combined = format!("{a}:{b}");
+            let q = quote_sheet(a) != *a || quote_sheet(b) != *b;
+            if q {
+                format!("'{}'!", combined.replace('\'', "''"))
+            } else {
+                format!("{combined}!")
+            }
+        }
+        (Some(a), None) => format!("{}!", quote_sheet(a)),
+        _ => String::new(),
+    }
+}
+
+pub fn ref_to_string(r: &RefExpr) -> String {
+    let p = sheet_prefix(r);
+    match r.kind {
+        RefKind::Cell => format!("{p}{}{}", coord_col(r.c0), coord_row(r.r0)),
+        RefKind::Area => format!("{p}{}{}:{}{}", coord_col(r.c0), coord_row(r.r0), coord_col(r.c1), coord_row(r.r1)),
+        RefKind::Cols => format!("{p}{}:{}", coord_col(r.c0), coord_col(r.c1)),
+        RefKind::Rows => format!("{p}{}:{}", coord_row(r.r0), coord_row(r.r1)),
+    }
+}
+
+/// Print a formula (without the leading `=`). With `file_names`, functions get
+/// the `_xlfn.` prefixes Excel expects inside files.
+pub fn to_string(e: &Expr, file_names: bool) -> String {
+    let mut s = String::new();
+    let mut scope = Vec::new();
+    write_expr(e, file_names, &mut s, 0, &mut scope);
+    s
+}
+
+/// `scope`: LET parameter names in effect (they get `_xlpm.` in files).
+fn write_expr(e: &Expr, f: bool, s: &mut String, parent_prec: u8, scope: &mut Vec<String>) {
+    match e {
+        Expr::Num(n) => s.push_str(&fmt_num(*n)),
+        Expr::Str(t) => {
+            s.push('"');
+            s.push_str(&t.replace('"', "\"\""));
+            s.push('"');
+        }
+        Expr::Bool(b) => s.push_str(if *b { "TRUE" } else { "FALSE" }),
+        Expr::Err(e) => s.push_str(e.as_str()),
+        Expr::Missing => {}
+        Expr::Array(rows) => {
+            s.push('{');
+            for (i, r) in rows.iter().enumerate() {
+                if i > 0 {
+                    s.push(';');
+                }
+                for (j, v) in r.iter().enumerate() {
+                    if j > 0 {
+                        s.push(',');
+                    }
+                    write_expr(v, f, s, 0, scope);
+                }
+            }
+            s.push('}');
+        }
+        Expr::Ref(r) => s.push_str(&ref_to_string(r)),
+        Expr::Name(sh, n) => {
+            if let Some(sh) = sh {
+                s.push_str(&quote_sheet(sh));
+                s.push('!');
+            } else if f && scope.iter().any(|p| p.eq_ignore_ascii_case(n)) {
+                s.push_str("_xlpm.");
+            }
+            s.push_str(n);
+        }
+        Expr::Func(name, args) if name == "ANCHORARRAY" && !f && matches!(args.as_slice(), [Expr::Ref(r)] if r.kind == RefKind::Cell) => {
+            write_expr(&args[0], f, s, 0, scope);
+            s.push('#');
+        }
+        Expr::Func(name, args) => {
+            let base = scope.len();
+            if f {
+                if let Some(p) = needs_xlfn(name) {
+                    s.push_str(p);
+                }
+            }
+            s.push_str(name);
+            s.push('(');
+            for (i, a) in args.iter().enumerate() {
+                if i > 0 {
+                    s.push(',');
+                }
+                // A LET name is in scope from its own position on.
+                if name == "LET" && i % 2 == 0 && i + 1 < args.len() {
+                    if let Expr::Name(None, n) = a {
+                        scope.push(n.clone());
+                    }
+                }
+                write_expr(a, f, s, 0, scope);
+            }
+            s.push(')');
+            scope.truncate(base);
+        }
+        Expr::Neg(x) | Expr::Pos(x) => {
+            s.push(if matches!(e, Expr::Neg(_)) { '-' } else { '+' });
+            let needs = matches!(**x, Expr::Bin(op, ..) if op.prec() < 8);
+            if needs {
+                s.push('(');
+            }
+            write_expr(x, f, s, if needs { 0 } else { 7 }, scope);
+            if needs {
+                s.push(')');
+            }
+        }
+        Expr::Pct(x) => {
+            let needs = matches!(**x, Expr::Bin(op, ..) if op.prec() < 8);
+            if needs {
+                s.push('(');
+            }
+            write_expr(x, f, s, if needs { 0 } else { 6 }, scope);
+            if needs {
+                s.push(')');
+            }
+            s.push('%');
+        }
+        Expr::Bin(op, a, b) => {
+            let p = op.prec();
+            // A union always sits in parentheses, except as the left side
+            // of another union: (A1,B2,C3) is one pair of parentheses.
+            let wrap = p < parent_prec || (*op == BinOp::Union && parent_prec != p);
+            if wrap {
+                s.push('(');
+            }
+            write_expr(a, f, s, p, scope);
+            s.push_str(op.sym());
+            write_expr(b, f, s, p + 1, scope);
+            if wrap {
+                s.push(')');
+            }
+        }
+    }
+}
+
+/// Excel takes only a cell range in some arguments: the list of RANK, the
+/// ranges of SUMIF, COUNTIF and their plural forms, the references of
+/// SUBTOTAL, OFFSET, ROW, COLUMN and a few more. With an array constant or a
+/// calculation there (`RANK(3,{1,3,5})`, `SUMIF(A1:A3*1,">1")`) Excel refuses
+/// the formula when it is typed, and treats a file that contains it as
+/// damaged. This check gives the same answer before such a formula is stored.
+pub fn check_reference_args(e: &Expr) -> Result<(), Error> {
+    fn is_reference(e: &Expr) -> bool {
+        match e {
+            Expr::Ref(_) | Expr::Name(..) | Expr::Missing => true,
+            Expr::Bin(op, ..) => matches!(op, BinOp::Range | BinOp::Union | BinOp::Isect),
+            Expr::Func(n, _) => {
+                matches!(n.as_str(), "IF" | "IFS" | "CHOOSE" | "SWITCH" | "INDEX" | "OFFSET" | "INDIRECT" | "XLOOKUP" | "ANCHORARRAY" | "LET")
+            }
+            _ => false,
+        }
+    }
+    fn range_only(name: &str, i: usize) -> bool {
+        match name {
+            "RANK" | "RANK.EQ" | "RANK.AVG" | "CELL" => i == 1,
+            "SUMIF" | "AVERAGEIF" => i == 0 || i == 2,
+            "COUNTIF" | "COUNTBLANK" | "OFFSET" | "ROW" | "COLUMN" | "AREAS" | "ISFORMULA" => i == 0,
+            "SUMIFS" | "AVERAGEIFS" | "MAXIFS" | "MINIFS" => i == 0 || i % 2 == 1,
+            "COUNTIFS" => i % 2 == 0,
+            "SUBTOTAL" => i >= 1,
+            _ => false,
+        }
+    }
+    match e {
+        Expr::Func(name, args) => {
+            for (i, a) in args.iter().enumerate() {
+                if range_only(name, i) && !is_reference(a) {
+                    return Err(Error(format!(
+                        "argument {} of {name} must be a cell range, not `{}` (Excel does not accept the formula either)",
+                        i + 1,
+                        to_string(a, false)
+                    )));
+                }
+                check_reference_args(a)?;
+            }
+            Ok(())
+        }
+        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => check_reference_args(x),
+        Expr::Bin(_, a, b) => {
+            check_reference_args(a)?;
+            check_reference_args(b)
+        }
+        Expr::Array(rows) => rows.iter().flatten().try_for_each(check_reference_args),
+        _ => Ok(()),
+    }
+}
+
+/// Parse a formula that is being entered (typed, set through the API or a
+/// JSON spec): the syntax check plus [`check_reference_args`].
+pub fn parse_entered(src: &str) -> Result<Expr, Error> {
+    let e = parse(src)?;
+    check_reference_args(&e)?;
+    Ok(e)
+}
+
+/// Shift relative references by (dr, dc), as when copying a formula.
+/// References that move off the sheet become `#REF!`.
+pub fn translate(e: &Expr, dr: i64, dc: i64) -> Expr {
+    match e {
+        Expr::Ref(r) => {
+            let mv = |c: Coord, d: i64, max: u32| -> Option<Coord> {
+                if c.abs {
+                    return Some(c);
+                }
+                let v = c.idx as i64 + d;
+                if v < 0 || v >= max as i64 {
+                    None
+                } else {
+                    Some(Coord { idx: v as u32, abs: false })
+                }
+            };
+            let (r0, r1, c0, c1) = match r.kind {
+                RefKind::Cols => (Some(r.r0), Some(r.r1), mv(r.c0, dc, MAX_COLS), mv(r.c1, dc, MAX_COLS)),
+                RefKind::Rows => (mv(r.r0, dr, MAX_ROWS), mv(r.r1, dr, MAX_ROWS), Some(r.c0), Some(r.c1)),
+                _ => (mv(r.r0, dr, MAX_ROWS), mv(r.r1, dr, MAX_ROWS), mv(r.c0, dc, MAX_COLS), mv(r.c1, dc, MAX_COLS)),
+            };
+            match (r0, r1, c0, c1) {
+                (Some(r0), Some(r1), Some(c0), Some(c1)) => Expr::Ref(RefExpr { r0, r1, c0, c1, ..r.clone() }),
+                _ => Expr::Err(XlError::Ref),
+            }
+        }
+        Expr::Func(n, a) => Expr::Func(n.clone(), a.iter().map(|x| translate(x, dr, dc)).collect()),
+        Expr::Neg(x) => Expr::Neg(Box::new(translate(x, dr, dc))),
+        Expr::Pos(x) => Expr::Pos(Box::new(translate(x, dr, dc))),
+        Expr::Pct(x) => Expr::Pct(Box::new(translate(x, dr, dc))),
+        Expr::Bin(op, a, b) => Expr::Bin(*op, Box::new(translate(a, dr, dc)), Box::new(translate(b, dr, dc))),
+        other => other.clone(),
+    }
+}
+
+/// Visit every reference in an expression.
+pub fn for_each_ref(e: &Expr, f: &mut dyn FnMut(&RefExpr)) {
+    match e {
+        Expr::Ref(r) => f(r),
+        Expr::Func(_, a) => a.iter().for_each(|x| for_each_ref(x, f)),
+        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => for_each_ref(x, f),
+        Expr::Bin(_, a, b) => {
+            for_each_ref(a, f);
+            for_each_ref(b, f);
+        }
+        _ => {}
+    }
+}
+
+/// Visit every function name in an expression.
+pub fn for_each_func(e: &Expr, f: &mut dyn FnMut(&str)) {
+    match e {
+        Expr::Func(n, a) => {
+            f(n);
+            a.iter().for_each(|x| for_each_func(x, f));
+        }
+        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => for_each_func(x, f),
+        Expr::Bin(_, a, b) => {
+            for_each_func(a, f);
+            for_each_func(b, f);
+        }
+        Expr::Array(rows) => rows.iter().flatten().for_each(|x| for_each_func(x, f)),
+        _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rt(s: &str) -> String {
+        to_string(&parse(s).unwrap(), false)
+    }
+
+    #[test]
+    fn precedence() {
+        assert_eq!(rt("=1+2*3"), "1+2*3");
+        assert_eq!(rt("(1+2)*3"), "(1+2)*3");
+        assert_eq!(rt("-2^2"), "-2^2");
+        assert!(matches!(parse("-2^2").unwrap(), Expr::Bin(BinOp::Pow, ..)));
+        assert!(matches!(parse("2^3^2").unwrap(), Expr::Bin(BinOp::Pow, ref a, _) if matches!(**a, Expr::Bin(BinOp::Pow, ..))));
+        assert_eq!(rt("1&2=\"12\""), "1&2=\"12\"");
+        assert!(matches!(parse("1&2=\"12\"").unwrap(), Expr::Bin(BinOp::Eq, ..)));
+        assert_eq!(rt("50%"), "50%");
+        assert_eq!(rt("1-(2-3)"), "1-(2-3)");
+        assert_eq!(rt("(1-2)-3"), "1-2-3");
+    }
+
+    #[test]
+    fn references() {
+        assert_eq!(rt("A1+$B$2"), "A1+$B$2");
+        assert_eq!(rt("SUM(A1:B3)"), "SUM(A1:B3)");
+        assert_eq!(rt("SUM(A:A)"), "SUM(A:A)");
+        assert_eq!(rt("SUM($1:$3)"), "SUM($1:$3)");
+        assert_eq!(rt("SUM(2:2)"), "SUM(2:2)");
+        assert_eq!(rt("'My Sheet'!A1"), "'My Sheet'!A1");
+        assert_eq!(rt("Sheet2!A1:B2"), "Sheet2!A1:B2");
+        assert_eq!(rt("SUM(Sheet1:Sheet3!A1)"), "SUM(Sheet1:Sheet3!A1)");
+        assert_eq!(rt("INDEX(A1:A5,2):A5"), "INDEX(A1:A5,2):A5");
+        assert!(matches!(parse("A1:B2 B1:C3").unwrap(), Expr::Bin(BinOp::Isect, ..)));
+        assert!(matches!(parse("SUM((A1,B2))").unwrap(), Expr::Func(_, ref a) if matches!(a[0], Expr::Bin(BinOp::Union, ..))));
+        assert!(matches!(parse("MyName").unwrap(), Expr::Name(None, _)));
+        assert!(matches!(parse("Sheet1!MyName").unwrap(), Expr::Name(Some(_), _)));
+    }
+
+    #[test]
+    fn functions_and_literals() {
+        assert_eq!(rt("_xlfn.XLOOKUP(1,A:A,B:B)"), "XLOOKUP(1,A:A,B:B)");
+        assert_eq!(to_string(&parse("XLOOKUP(1,A:A,B:B)").unwrap(), true), "_xlfn.XLOOKUP(1,A:A,B:B)");
+        // Prefixes as Excel 16 saves them (bench/office_check.py compares).
+        assert_eq!(to_string(&parse("PERCENTRANK.INC(A1:A9,4)").unwrap(), true), "_xlfn.PERCENTRANK.INC(A1:A9,4)");
+        assert_eq!(to_string(&parse("ISFORMULA(A1)").unwrap(), true), "_xlfn.ISFORMULA(A1)");
+        assert_eq!(to_string(&parse("STDEVA(A1:A9)").unwrap(), true), "STDEVA(A1:A9)");
+        // Arguments that must be cell ranges, as in Excel.
+        for bad in ["RANK(3,{1,3,5})", "RANK.AVG(3,A1:A3*1)", "SUMIF({1,2,3},\">1\")", "SUMIFS(A1:A3,{1,2,3},\">1\")", "COUNTIFS({1,2},1)", "SUBTOTAL(9,{1,2})", "ROW({1,2})", "1+SUM(COUNTIF({1},1))"] {
+            assert!(parse_entered(bad).is_err(), "{bad}");
+        }
+        for good in ["RANK(2,(A1:A2,A3))", "RANK(2,IF(TRUE,A1:A3))", "RANK(2,OFFSET(A1,0,0,3))", "SUMIF(A1:A3,\">1\")", "SUMIF(A1:A3,\">1\",B1:B3)", "ROW()", "ROWS({1,2})", "COUNTIFS(A1:A3,\">1\",Sheet2!B:B,1)", "SUMIFS(Total,Region,\"East\")"] {
+            assert!(parse_entered(good).is_ok(), "{good}");
+        }
+        // One pair of parentheses, as typed.
+        assert_eq!(rt("-(2^2)"), "-(2^2)");
+        assert_eq!(rt("--(A1=\"x\")"), "--(A1=\"x\")");
+        assert_eq!(rt("(1+2)%"), "(1+2)%");
+        assert_eq!(rt("AREAS((A1:B2,D1:E2,G5))"), "AREAS((A1:B2,D1:E2,G5))");
+        // Digits after the 15th significant one are dropped, as in Excel.
+        assert_eq!(rt("0.1234567890123456"), "0.123456789012345");
+        assert_eq!(rt("12345678901234567890"), "12345678901234500000");
+        assert_eq!(rt("IF(A1,,1)"), "IF(A1,,1)");
+        assert_eq!(rt("NOW()"), "NOW()");
+        assert_eq!(rt("{1,2;3,-4}"), "{1,2;3,-4}");
+        assert_eq!(rt("\"a\"\"b\""), "\"a\"\"b\"");
+        assert_eq!(rt("#N/A"), "#N/A");
+        assert_eq!(rt("true"), "TRUE");
+        assert_eq!(rt("1.5E+3"), "1500");
+        assert_eq!(rt("@A1:A3"), "A1:A3");
+    }
+
+    #[test]
+    fn errors() {
+        assert!(parse("1+").is_err());
+        assert!(parse("SUM(1,2").is_err());
+        assert!(parse("\"abc").is_err());
+        assert!(parse("{1,2;3}").is_err());
+        assert!(parse("Table1[Col]").is_err());
+        assert!(parse("1 2").is_err());
+    }
+
+    #[test]
+    fn translation() {
+        let e = parse("A1+$B1+C$1+$D$1+SUM(A1:A3)").unwrap();
+        assert_eq!(to_string(&translate(&e, 2, 1), false), "B3+$B3+D$1+$D$1+SUM(B3:B5)");
+        let e = parse("A1").unwrap();
+        assert_eq!(to_string(&translate(&e, -1, 0), false), "#REF!");
+    }
+}

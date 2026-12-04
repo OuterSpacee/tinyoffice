@@ -1,0 +1,31 @@
+# tinyoffice
+
+> One small binary (and an npm package) that reads, creates, edits and renders Word (.docx), Excel (.xlsx, .csv) and PowerPoint (.pptx) files, with a spreadsheet formula engine of 295 functions. Output to PDF, PNG and SVG. No office suite, no network, no native dependencies.
+
+Run `tinyoffice spec` for the complete command reference (under 600 tokens). Inputs are never modified unless `--in-place` is given. Exit codes: 0 ok, 1 error, 2 usage, 3 `diff` found differences.
+
+Typical calls:
+
+- `tinyoffice inspect FILE` - outline of a document, workbook or deck
+- `tinyoffice convert IN OUT` - any supported pair, chosen by extension (md/json spec -> docx/xlsx/pptx; anything -> pdf/png/svg/md/csv/json)
+- `tinyoffice get model.xlsx 'Sheet1!A1:D9'` - cell values; `set model.xlsx A1=5 -o new.xlsx` - change cells and recalculate
+- `tinyoffice eval '=PMT(5%/12,360,-250000)'` - evaluate a formula, optionally `--file model.xlsx`
+- `tinyoffice edit in.docx -o out.docx --fill data.json` - fill `{{placeholders}}`, repeat table rows; also `--replace OLD=NEW` and `--ops` (insert, delete, table rows and cells)
+- `tinyoffice diff a.docx b.docx` - paragraph diff; cell diff for xlsx/csv
+- `tinyoffice chart data.csv chart.png --type line` - bar, line, pie and scatter charts
+- `tinyoffice mcp` - MCP server on stdio with tools office_read, office_convert, office_edit, office_calc, office_diff
+
+## Docs
+
+- [README](README.md): features, install, MCP configuration, measured benchmarks, limitations
+- [SKILL.md](SKILL.md): task-oriented guide for agents, with examples
+- [AGENTS.md](AGENTS.md): repository layout and checks, for agents changing the code
+- [Examples](examples/README.md): invoice, financial model, report, template, deck, diff and MCP session
+
+## Optional
+
+- [Benchmarks](bench/results.md): speed and size numbers in the README, measured by bench/bench.py
+- [LibreOffice check](bench/libreoffice.md): every output loaded in LibreOffice; its values compared with tinyoffice's; speed and size
+- [Microsoft Office check](bench/office.md): every output opened in Word, Excel and PowerPoint; Excel's values compared with tinyoffice's
+- [npm package](npm/README.md): `npx tinyoffice`, and a JavaScript API (`run`, `convert`) that works on disk or in memory
+- [Contributing](CONTRIBUTING.md)

@@ -1,0 +1,14 @@
+/target
+/.venv
+/out
+/npm/*.tgz
+/npm/node_modules
+/npm/tinyoffice.wasm
+__pycache__/
+*.pyc
+/npm/LICENSE
+/npm/NOTICE
+/examples/out
+/examples/report/chart.png
+/examples/deck/adoption.png
+/bench/work

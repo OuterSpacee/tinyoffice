@@ -1,0 +1,128 @@
+formula	expected	note
+"$1,000"+0	n:1000.0	Excel coerces currency text in arithmetic (VALUE doc example VALUE("$1,000")=1000)
+"(5)"+0	n:-5.0	Excel reads accounting negatives "(5)" as -5 when coercing text
+"50%"+0	n:0.5	Excel coerces percentage text in arithmetic
+VALUE("$1,000")	n:1000.0	VALUE doc example
+VALUE("12%")	n:0.12	Excel coerces percentage text
+1/3&""	s:0.333333333333333	Excel converts numbers to text with 15 significant digits
+12345678901234567890&""	s:12345678901234500000	excel: measured in Excel 16.0.20326 by bench/office_check.py; 15 significant digits, written in full up to 20 characters
+0.000000001&""	s:0.000000001	Excel General-style number to text
+1E-10&""	s:0.0000000001	excel: measured in Excel 16.0.20326 by bench/office_check.py; written in full up to 20 characters
+100000000000000000&""	s:100000000000000000	excel: measured in Excel 16.0.20326 by bench/office_check.py; written in full up to 20 characters
+IF(Data!F2:F3="two",1,0)	e:#VALUE!	non-array formula outside the rows of F2:F3: implicit intersection fails
+T(5)	s:	T returns empty text for non-text
+MID("Fluid Flow",20,5)	s:	MID doc: start beyond the text returns empty text
+REPT("ab",0)	s:	REPT doc: 0 repetitions returns empty text
+TEXTAFTER("Red riding hood's red hood","hood",-1)	s:	nothing follows the last "hood": empty text
+MROUND(1.3,0.2)	n:1.4	MROUND doc example
+INDEX(SEQUENCE(4,1,0,-2),4)	n:-6.0	by definition: SEQUENCE(4,1,0,-2) = {0;-2;-4;-6}
+SUBSTITUTE("aaa","","b")	s:aaa	empty old_text leaves the text unchanged
+SEARCH("?a","xbab")	n:2.0	SEARCH doc: wildcards ? and * are allowed
+SEARCH("b*d","abcde")	n:2.0	SEARCH doc: wildcards ? and * are allowed
+SEARCH("~*","a*b")	n:2.0	SEARCH doc: ~ escapes a wildcard
+COLUMNS(TEXTSPLIT("a,b,,c",",",,TRUE))	n:3.0	ignore_empty=TRUE drops the empty field
+DAYS360(DATE(2024,2,29),DATE(2024,3,31))	n:30.0	US (NASD) method: last day of February becomes the 30th, then the 31st end date becomes the 30th
+WORKDAY(DATE(2024,1,6),0)	n:45297.0	0 days returns the start date
+WORKDAY.INTL(DATE(2012,1,1),90,11)	n:41013.0	WORKDAY.INTL doc example
+WORKDAY.INTL(DATE(2012,1,1),10,"0000011")	n:40921.0	by definition: 10 weekdays after Sunday 2012-01-01 is Friday 2012-01-13
+SUM(XLOOKUP("cherry",Data!B2:B11,Data!A2:E11))	n:45414.0	by definition: row of cherry is 30, text, 2024-03-31 (45382), text, 2
+SUM(Data!A2:INDEX(Data!A2:A11,3))	n:60.0	INDEX returns a reference usable in a range: A2:A4
+ROWS({1,2;3,4;5,6})	n:3.0	ROWS accepts array constants (doc example uses one)
+COLUMNS({1,2,3})	n:3.0	COLUMNS accepts array constants (doc example uses one)
+SUM(OFFSET(Data!A2,1,0,3,1))	n:90.0	by definition: A3:A5 = 20+30+40
+SUM(OFFSET(Data!A2:A3,1,4,2,2))	n:9.0	by definition: E3:F4 holds 7, "two", 2, TRUE; SUM of a range skips text and logicals
+ROWS(OFFSET(Data!A2,0,0,-3,1))	e:#REF!	a height of -3 from row 2 runs above row 1
+ROWS(FILTER(Data!A2:A11,Data!A2:A11>20))	n:4.0	by definition: 30, 40, 50, 100
+ROWS(UNIQUE(Data!D2:D11))	n:4.0	by definition: East, West, North, South
+ROWS(UNIQUE(Data!B2:B11))	n:8.0	by definition: apple and banana repeat (case-insensitive)
+ROWS(UNIQUE(Data!D2:D11,FALSE,TRUE))	n:1.0	by definition: only South occurs once
+ROWS(VSTACK(Data!A2:A4,Data!A5:A6))	n:5.0	by definition
+COLUMNS(HSTACK(Data!A2:B4,Data!E2:E4))	n:3.0	by definition
+ROWS(TOCOL(Data!A2:B4))	n:6.0	by definition
+COLUMNS(TOROW(Data!F2:F11,1))	n:8.0	by definition: 10 cells, 2 blank ignored
+RATE(10,-100,1000)	n:0.0	the exact rate is 0 (10 payments of 100 repay 1000)
+VDB(2400,300,10,6,10)	n:329.1456	by hand: book value after 6 years of double-declining is 629.1456; years 7-10 depreciate to salvage 300
+LOG(1,1)	e:#DIV/0!	log base 1 divides by LN(1)=0
+FACT(171)	e:#NUM!	171! exceeds the largest double
+REPT("a",-1)	e:#VALUE!	REPT doc: negative count is #VALUE!
+DATEDIF(MIN(Data!C2:C11),MAX(Data!C2:C11),"d")	n:373.0	by definition: 2023-12-25 to 2025-01-01; unit is case-insensitive
+-2^2	n:4.0	agrees with formulas; Excel doc: negation binds before ^
+IF("TRUE",1,2)	n:1.0	agrees with pycel; text "TRUE" is accepted as a logical test
+ISNUMBER(Data!F7)	b:FALSE	agrees with pycel; F7 holds the text "6"
+ISNUMBER("1")	b:FALSE	agrees with pycel; text is not a number
+TYPE(#N/A)	n:16.0	TYPE doc: error value is 16
+SUM(Data!F2:F11)	n:22.0	agrees with pycel; SUM of a range skips text and logicals (1+5+7+9)
+COUNT(Data!F2:F11)	n:4.0	agrees with pycel
+COUNT(1,"2",TRUE,"x")	n:3.0	COUNT doc: numbers, numeric text and logicals typed as arguments are counted
+COUNTIF(Data!F2:F11,"<>")	n:8.0	agrees with pycel: non-blank cells
+COUNTIF(Data!F2:F11,">5")	n:2.0	agrees with pycel: numbers 7 and 9; text "6" is not compared numerically
+COUNTIF(Data!B2:B11,"?????")	n:4.0	agrees with pycel: apple, elder, grape, apple
+SUMIF(Data!B2:B11,"?????",Data!E2:E11)	n:16.0	agrees with pycel
+SUMIF(Data!F2:F11,"6")	n:0.0	agrees with pycel: the matching cell is text, which SUMIF does not add
+SUMIF(Data!F2:F11,6)	n:0.0	agrees with pycel
+AVERAGE(Data!F2:F11)	n:5.5	agrees with pycel
+MAX(Data!F2:F11)	n:9.0	agrees with pycel
+ROUND(1.005,2)	n:1.01	agrees with pycel; Excel rounds the decimal value
+ROUND(0.285,2)	n:0.29	agrees with pycel; Excel rounds the decimal value
+ROUND(5.015,2)	n:5.02	agrees with pycel; Excel rounds the decimal value
+CEILING.PRECISE(-4.3)	n:-4.0	CEILING.PRECISE doc example
+TRIM(" First Quarter   Earnings ")	s:First Quarter Earnings	TRIM doc example
+TEXT(45292.75,"h:mm AM/PM")	s:6:00 PM	agrees with pycel
+TEXT(-5,"0;(0)")	s:(5)	agrees with pycel; the second section has no minus sign
+TEXT(3.25,"# ?/?")	s:3 1/4	by definition
+TEXT(1.5,"[h]:mm")	s:36:00	agrees with pycel
+TEXT(0.123,"0.00E+00")	s:1.23E-01	agrees with formulas
+TEXT(1234.5,"General")	s:1234.5	General format
+VALUE("16:48:00")-VALUE("12:00:00")	n:0.19999999999999996	agrees with formulas (VALUE doc example: 0.2)
+YEAR("2024-03-05")	n:2024.0	agrees with formulas
+DAY("5-Mar-2024")	n:5.0	agrees with formulas
+EDATE(DATE(2024,1,31),1)	n:45351.0	agrees with formulas: 2024-02-29
+EDATE(DATE(2024,3,31),-1)	n:45351.0	agrees with formulas: 2024-02-29
+TIMEVALUE("22-Aug-2008 6:35 AM")	n:0.2743055555555556	agrees with formulas (TIMEVALUE doc example)
+YEARFRAC(DATE(2024,2,29),DATE(2025,2,28),0)	n:1.0	agrees with pycel; US 30/360 treats both February month-ends as the 30th
+VLOOKUP(60,Tbl!A2:C6,0,FALSE)	e:#VALUE!	VLOOKUP doc: col_index_num < 1 is #VALUE!
+LOOKUP("C",{"a","b","c","d";1,2,3,4})	n:3.0	LOOKUP doc: a wider-than-tall array is searched in its first row and returns from the last row
+SUM(INDEX(Data!A2:E11,0,5))	n:55.0	agrees with pycel: column 5 is Qty
+SUM(INDEX(Data!A2:E11,2,0))	n:45378.0	agrees with pycel: 20 + 45351 + 7
+INDEX((Data!A2:B3,Data!D2:E3),1,2,2)	n:3.0	agrees with formulas: E2
+SUM(INDIRECT("Data!A2:A5"))	n:100.0	agrees with formulas
+SUM(INDIRECT("Data!E:E"))	n:55.0	agrees with formulas
+POWER(-8,1/3)	n:-2.0	excel: measured in Excel 16.0.20326 by bench/office_check.py; Excel takes odd roots of negative numbers
+POWER(0,0)	e:#NUM!	POWER doc
+ATAN2(0,0)	e:#DIV/0!	ATAN2 doc
+POWER(-1,0.5)	e:#NUM!	agrees with formulas
+SUMPRODUCT(--(Data!B2:B11="apple"))	n:2.0	by definition
+SUMPRODUCT((Data!A2:A11>10)*(Data!E2:E11<8))	n:3.0	agrees with formulas
+SUMPRODUCT(Data!A2:A6*Data!E2:E6)	n:790.0	agrees with formulas
+SUMPRODUCT({1,2,3},{4,5,6})	n:32.0	agrees with formulas
+FACTDOUBLE(6)	n:48.0	agrees with formulas
+FACTDOUBLE(7)	n:105.0	agrees with formulas
+AVERAGE(IF(Data!E2:E11>5,Data!A2:A11))	n:33.5	agrees with formulas
+SUMPRODUCT((MONTH(Data!C2:C11)=1)*Data!A2:A11)	n:7.0	agrees with formulas: 2024-01-15 (10) and 2025-01-01 (-3)
+--"5"	n:5.0	agrees with pycel
+IF(FALSE,1)	b:FALSE	agrees with formulas
+XOR(TRUE,TRUE)	b:FALSE	agrees with formulas
+XOR(TRUE,FALSE,TRUE)	b:FALSE	agrees with formulas
+N(TRUE)	n:1.0	agrees with pycel (N doc)
+TYPE(1)	n:1.0	agrees with formulas
+TYPE("a")	n:2.0	agrees with formulas
+TYPE(TRUE)	n:4.0	agrees with formulas
+TYPE({1,2})	n:64.0	agrees with formulas
+SUM("1",2)	n:3.0	agrees with formulas (SUM doc: numeric text typed as an argument counts)
+SUM(TRUE,1)	n:2.0	agrees with formulas
+COUNTIF(Data!F2:F11,TRUE)	n:1.0	agrees with formulas
+MAX(1,"5",TRUE)	n:5.0	agrees with formulas
+LET(x,2,x*3)	n:6.0	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(x,Data!A2,y,Data!A3,x+y)	n:30.0	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(total,SUM(Data!A2:A11),n,COUNT(Data!A2:A11),total/n)	n:25.45	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(s,SEQUENCE(4),SUM(s*s))	n:30.0	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(a,"ab",b,UPPER(a),b&a)	s:ABab	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(x,5,LET(y,x+1,x*y))	n:30.0	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(x,10,IF(x>5,"big","small"))	s:big	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(r,FILTER(Data!A2:A11,Data!A2:A11>20),ROWS(r))	n:4.0	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(rate,0.05/12,n,360,PMT(rate,n,-250000))	n:1342.0540575303494	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+LET(x,Data!A2:A11,MAX(x)-MIN(x))	n:103.0	LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+PRODUCT(Data!B2:B3)	n:0.0	excel: measured in Excel 16.0.20326 by bench/office_check.py; PRODUCT of cells without numbers is 0
+ADDRESS(2,3,1,FALSE,"[Book1]Sheet1")	s:[Book1]Sheet1!R2C3	excel: measured in Excel 16.0.20326 by bench/office_check.py; no quotes when book and sheet names are plain
+TEXT(0.5,"# ?/?")	s: 1/2	excel: measured in Excel 16.0.20326 by bench/office_check.py; the place of the whole number stays, as a space
+VLOOKUP(1,1,1)	e:#N/A	excel: measured in Excel 16.0.20326 by bench/office_check.py; a single number is not a table

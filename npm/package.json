@@ -1,0 +1,25 @@
+{
+  "name": "tinyoffice",
+  "version": "0.1.0",
+  "description": "Read, create, edit and render Word, Excel and PowerPoint files with a spreadsheet formula engine. One WebAssembly module, no office suite.",
+  "license": "Apache-2.0",
+  "author": "OuterSpacee",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OuterSpacee/tinyoffice.git"
+  },
+  "keywords": ["docx", "xlsx", "pptx", "pdf", "spreadsheet", "formula", "word", "excel", "powerpoint", "mcp", "wasm"],
+  "main": "index.js",
+  "types": "index.d.ts",
+  "bin": {
+    "tinyoffice": "bin/tinyoffice.js"
+  },
+  "files": ["index.js", "index.d.ts", "bin/", "tinyoffice.wasm", "README.md", "LICENSE", "NOTICE"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test.js"
+  }
+}

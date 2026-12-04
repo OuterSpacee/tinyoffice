@@ -1,0 +1,31 @@
+{
+  "title": "Invoice INV-2026-0042",
+  "page": { "size": "A4", "margin": 56 },
+  "footer": "Northwind Design Studio · 12 Harbour Street, Leeds LS1 4AB · VAT GB123456789\nPage {PAGE} of {NUMPAGES}",
+  "blocks": [
+    { "heading": "INVOICE", "level": 1 },
+    { "table": [
+        ["**Northwind Design Studio**", "**Invoice** INV-2026-0042"],
+        ["12 Harbour Street", "**Date** 4 December 2026"],
+        ["Leeds LS1 4AB", "**Due** 3 January 2027"],
+        ["hello@northwind.example", "**Terms** 30 days"]
+      ],
+      "widths": [260, 220], "align": ["left", "right"], "borders": false, "header": false },
+    { "heading": "Bill to", "level": 3 },
+    "Contoso Retail Ltd  \nAttn: Accounts Payable  \n200 Market Road, Bristol BS1 5TR",
+    { "table": [
+        ["Description", "Qty", "Unit price", "Amount"],
+        ["Brand identity workshop (2 days)", "2", "£1,200.00", "£2,400.00"],
+        ["Logo design and three revisions", "1", "£1,850.00", "£1,850.00"],
+        ["Brand guidelines document (40 pages)", "1", "£950.00", "£950.00"],
+        ["Website hero illustrations", "6", "£180.00", "£1,080.00"],
+        ["", "", "**Subtotal**", "£6,280.00"],
+        ["", "", "**VAT 20%**", "£1,256.00"],
+        ["", "", "**Total due**", "**£7,536.00**"]
+      ],
+      "widths": [250, 50, 90, 90], "align": ["left", "right", "right", "right"] },
+    { "heading": "Payment", "level": 3 },
+    "Bank transfer to **Northwind Design Studio**, sort code 12-34-56, account 12345678. Please quote *INV-2026-0042* as the reference.",
+    { "paragraph": "Thank you for your business.", "align": "center", "color": "#1F3A5F", "bold": true }
+  ]
+}

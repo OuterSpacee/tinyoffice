@@ -1,0 +1,907 @@
+row	formula	expected	source
+2	1+2*3	n:7.0	formulas+pycel
+3	(1+2)*3	n:9.0	formulas+pycel
+4	-2^2	n:4.0	doc: agrees with formulas; Excel doc: negation binds before ^
+5	2^3^2	n:64.0	formulas+pycel
+6	-(2^2)	n:-4.0	formulas+pycel
+7	10/4	n:2.5	formulas+pycel
+8	1/0	e:#DIV/0!	formulas+pycel
+9	0/0	e:#DIV/0!	formulas+pycel
+10	5%	n:0.05	formulas+pycel
+11	50%*4	n:2.0	formulas+pycel
+12	"3"+4	n:7.0	formulas+pycel
+13	"abc"+1	e:#VALUE!	formulas+pycel
+14	"1e3"*1	n:1000.0	formulas+pycel
+15	" 12 "+0	n:12.0	formulas+pycel
+16	"$1,000"+0	n:1000.0	doc: Excel coerces currency text in arithmetic (VALUE doc example VALUE("$1,000")=1000)
+17	"(5)"+0	n:-5.0	doc: Excel reads accounting negatives "(5)" as -5 when coercing text
+18	"50%"+0	n:0.5	doc: Excel coerces percentage text in arithmetic
+19	TRUE+TRUE	n:2.0	formulas+pycel
+20	TRUE*5	n:5.0	formulas+pycel
+21	"a"&"b"	s:ab	formulas+pycel
+22	1&2	s:12	formulas+pycel
+23	TRUE&""	s:TRUE	formulas+pycel
+24	1.5&""	s:1.5	formulas+pycel
+25	0.1+0.2	n:0.30000000000000004	formulas+pycel
+26	1/3&""	s:0.333333333333333	doc: Excel converts numbers to text with 15 significant digits
+27	2/3*3	n:2.0	formulas+pycel
+28	1=1	b:TRUE	formulas+pycel
+29	"a"="A"	b:TRUE	formulas+pycel
+30	"a"<"b"	b:TRUE	formulas+pycel
+31	"B"<"a"	b:FALSE	formulas+pycel
+32	1<"a"	b:TRUE	formulas+pycel
+33	"a"<TRUE	b:TRUE	formulas+pycel
+34	FALSE<TRUE	b:TRUE	formulas+pycel
+35	1="1"	b:FALSE	formulas+pycel
+36	""=0	b:FALSE	formulas+pycel
+37	Data!F5=0	b:TRUE	formulas+pycel
+38	Data!F5=""	b:TRUE	formulas+pycel
+39	Data!F5+1	n:1.0	formulas+pycel
+40	Data!F5&"x"	s:x	formulas+pycel
+41	2>1	b:TRUE	formulas+pycel
+42	2<>2	b:FALSE	formulas+pycel
+43	3>=3	b:TRUE	formulas+pycel
+44	3<=2	b:FALSE	formulas+pycel
+45	Data!A2+Data!A3	n:30.0	formulas+pycel
+46	SUM(Data!A2:A11)	n:254.5	formulas+pycel
+47	Data!A2:A3 Data!A3:B3	n:20.0	formulas+pycel
+48	SUM((Data!A2:A3,Data!A5))	n:70.0	formulas+pycel
+49	1+#DIV/0!	e:#DIV/0!	formulas+pycel
+50	10-3-2	n:5.0	formulas+pycel
+51	2*3/4	n:1.5	formulas+pycel
+52	-Data!A2	n:-10.0	formulas+pycel
+53	--"5"	n:5.0	doc: agrees with pycel
+54	1E+300*1E+300	e:#NUM!	formulas
+55	12345678901234567890&""	s:12345678901234500000	excel: measured in Excel 16.0.20326 by bench/office_check.py; 15 significant digits, written in full up to 20 characters
+56	123456789012345&""	s:123456789012345	formulas+pycel
+57	0.000000001&""	s:0.000000001	doc: Excel General-style number to text
+58	1E-10&""	s:0.0000000001	excel: measured in Excel 16.0.20326 by bench/office_check.py; written in full up to 20 characters
+59	-0.5&""	s:-0.5	formulas+pycel
+60	100000000000000000&""	s:100000000000000000	excel: measured in Excel 16.0.20326 by bench/office_check.py; written in full up to 20 characters
+61	IF(TRUE,1,2)	n:1.0	formulas+pycel
+62	IF(FALSE,1,2)	n:2.0	formulas+pycel
+63	IF(FALSE,1)	b:FALSE	doc: agrees with formulas
+64	IF(0,"yes","no")	s:no	formulas+pycel
+65	IF("TRUE",1,2)	n:1.0	doc: agrees with pycel; text "TRUE" is accepted as a logical test
+66	IF(Data!A2>15,"big","small")	s:small	formulas+pycel
+67	IF(Data!A3>15,"big","small")	s:big	formulas+pycel
+68	IFERROR(1/0,"err")	s:err	formulas+pycel
+69	IFERROR(5,"err")	n:5.0	formulas+pycel
+70	IFERROR(#N/A,0)	n:0.0	formulas+pycel
+71	IFNA(#N/A,"na")	s:na	formulas+pycel
+72	IFNA(1/0,"na")	e:#DIV/0!	formulas+pycel
+73	IFNA(3,"na")	n:3.0	formulas+pycel
+74	AND(TRUE,TRUE)	b:TRUE	formulas+pycel
+75	AND(TRUE,FALSE)	b:FALSE	formulas+pycel
+76	AND(1,2,3)	b:TRUE	formulas+pycel
+77	AND(1,0)	b:FALSE	formulas+pycel
+78	OR(FALSE,FALSE)	b:FALSE	formulas+pycel
+79	OR(FALSE,1)	b:TRUE	formulas+pycel
+80	XOR(TRUE,TRUE)	b:FALSE	doc: agrees with formulas
+81	XOR(TRUE,FALSE,TRUE)	b:FALSE	doc: agrees with formulas
+82	NOT(TRUE)	b:FALSE	formulas+pycel
+83	NOT(0)	b:TRUE	formulas+pycel
+84	AND(Data!A2:A6)	b:TRUE	formulas+pycel
+85	OR(Data!A9:A10)	b:TRUE	formulas+pycel
+86	AND(Data!A2:A11)	b:FALSE	formulas+pycel
+87	IFS(1>2,"a",2>1,"b")	s:b	formulas+pycel
+88	IFS(FALSE,1)	e:#N/A	formulas+pycel
+89	SWITCH(2,1,"one",2,"two","other")	s:two	formulas
+90	SWITCH(3,1,"one",2,"two","other")	s:other	formulas
+91	SWITCH(3,1,"one",2,"two")	e:#N/A	formulas
+92	CHOOSE(2,"a","b","c")	s:b	formulas+pycel
+93	CHOOSE(4,"a","b","c")	e:#VALUE!	formulas+pycel
+94	CHOOSE(1.9,"a","b")	s:a	formulas+pycel
+95	TRUE()	b:TRUE	formulas+pycel
+96	FALSE()	b:FALSE	formulas+pycel
+97	IF(1,,2)	n:0.0	formulas+pycel
+98	IF(Data!F2:F3="two",1,0)	e:#VALUE!	doc: non-array formula outside the rows of F2:F3: implicit intersection fails
+99	ISBLANK(Data!F5)	b:TRUE	formulas+pycel
+100	ISBLANK(Data!F2)	b:FALSE	formulas+pycel
+101	ISBLANK("")	b:FALSE	formulas+pycel
+102	ISNUMBER(Data!A2)	b:TRUE	formulas+pycel
+103	ISNUMBER(Data!F7)	b:FALSE	doc: agrees with pycel; F7 holds the text "6"
+104	ISNUMBER("1")	b:FALSE	doc: agrees with pycel; text is not a number
+105	ISTEXT(Data!B2)	b:TRUE	formulas+pycel
+106	ISTEXT(Data!A2)	b:FALSE	formulas+pycel
+107	ISNONTEXT(Data!A2)	b:TRUE	formulas+pycel
+108	ISNONTEXT(Data!F5)	b:TRUE	formulas+pycel
+109	ISLOGICAL(Data!F4)	b:TRUE	formulas+pycel
+110	ISLOGICAL(1)	b:FALSE	formulas+pycel
+111	ISERROR(1/0)	b:TRUE	formulas+pycel
+112	ISERROR(#N/A)	b:TRUE	formulas+pycel
+113	ISERROR(1)	b:FALSE	formulas+pycel
+114	ISERR(#N/A)	b:FALSE	formulas+pycel
+115	ISERR(#VALUE!)	b:TRUE	formulas+pycel
+116	ISNA(#N/A)	b:TRUE	formulas+pycel
+117	ISNA(#REF!)	b:FALSE	formulas+pycel
+118	ISEVEN(4)	b:TRUE	formulas+pycel
+119	ISEVEN(-3)	b:FALSE	formulas+pycel
+120	ISEVEN(2.9)	b:TRUE	formulas+pycel
+121	ISODD(3)	b:TRUE	formulas+pycel
+122	ISODD(0)	b:FALSE	formulas+pycel
+123	ISREF(Data!A2)	b:TRUE	formulas
+124	ISREF(1)	b:FALSE	formulas
+125	N(5)	n:5.0	formulas+pycel
+126	N("5")	n:0.0	formulas+pycel
+127	N(TRUE)	n:1.0	doc: agrees with pycel (N doc)
+128	N(Data!B2)	n:0.0	formulas+pycel
+129	T("x")	s:x	formulas
+130	T(5)	s:	doc: T returns empty text for non-text
+131	NA()	e:#N/A	formulas+pycel
+132	TYPE(1)	n:1.0	doc: agrees with formulas
+133	TYPE("a")	n:2.0	doc: agrees with formulas
+134	TYPE(TRUE)	n:4.0	doc: agrees with formulas
+135	TYPE(#N/A)	n:16.0	doc: TYPE doc: error value is 16
+136	TYPE({1,2})	n:64.0	doc: agrees with formulas
+137	ERROR.TYPE(#N/A)	n:7.0	formulas
+138	ERROR.TYPE(1/0)	n:2.0	formulas
+139	ERROR.TYPE(#VALUE!)	n:3.0	formulas
+140	ERROR.TYPE(#REF!)	n:4.0	formulas
+141	ERROR.TYPE(#NAME?)	n:5.0	formulas
+142	ERROR.TYPE(#NUM!)	n:6.0	formulas
+143	ERROR.TYPE(#NULL!)	n:1.0	formulas
+144	ERROR.TYPE(1)	e:#N/A	formulas
+145	SUM(1,2,3)	n:6.0	formulas+pycel
+146	SUM(Data!A2:A11)	n:254.5	formulas+pycel
+147	SUM(Data!A2:A11,100)	n:354.5	formulas+pycel
+148	SUM(Data!F2:F11)	n:22.0	doc: agrees with pycel; SUM of a range skips text and logicals (1+5+7+9)
+149	SUM("1",2)	n:3.0	doc: agrees with formulas (SUM doc: numeric text typed as an argument counts)
+150	SUM(TRUE,1)	n:2.0	doc: agrees with formulas
+151	SUM(Data!B2:B11)	n:0.0	formulas+pycel
+152	SUMPRODUCT(Data!A2:A11,Data!E2:E11)	n:1837.0	formulas+pycel
+153	SUMPRODUCT(Data!A2:A6*Data!E2:E6)	n:790.0	doc: agrees with formulas
+154	SUMPRODUCT((Data!D2:D11="East")*Data!A2:A11)	n:45.0	formulas+pycel
+155	SUMPRODUCT({1,2,3},{4,5,6})	n:32.0	doc: agrees with formulas
+156	SUMSQ(1,2,3)	n:14.0	formulas
+157	SUMSQ(Data!A2:A4)	n:1400.0	formulas
+158	SUMX2MY2({2,3,9},{6,5,11})	n:-88.0	formulas
+159	SUMX2PY2({2,3,9},{6,5,11})	n:276.0	formulas
+160	SUMXMY2({2,3,9},{6,5,11})	n:24.0	formulas
+161	PRODUCT(1,2,3,4)	n:24.0	formulas
+162	PRODUCT(Data!E2:E6)	n:1512.0	formulas
+163	PRODUCT(Data!B2:B3)	n:0.0	excel: measured in Excel 16.0.20326 by bench/office_check.py; PRODUCT of cells without numbers is 0
+164	ABS(-5.5)	n:5.5	formulas+pycel
+165	ABS(3)	n:3.0	formulas+pycel
+166	SIGN(-2)	n:-1.0	formulas+pycel
+167	SIGN(0)	n:0.0	formulas+pycel
+168	SIGN(3.3)	n:1.0	formulas+pycel
+169	ROUND(2.5,0)	n:3.0	formulas+pycel
+170	ROUND(-2.5,0)	n:-3.0	formulas+pycel
+171	ROUND(2.675,2)	n:2.68	formulas+pycel
+172	ROUND(1.005,2)	n:1.01	doc: agrees with pycel; Excel rounds the decimal value
+173	ROUND(1234.567,-2)	n:1200.0	formulas+pycel
+174	ROUND(-1.45,1)	n:-1.5	formulas+pycel
+175	ROUND(0.285,2)	n:0.29	doc: agrees with pycel; Excel rounds the decimal value
+176	ROUND(5.015,2)	n:5.02	doc: agrees with pycel; Excel rounds the decimal value
+177	ROUNDUP(3.2,0)	n:4.0	formulas+pycel
+178	ROUNDUP(-3.2,0)	n:-4.0	formulas+pycel
+179	ROUNDUP(3.14159,3)	n:3.142	formulas+pycel
+180	ROUNDUP(31415.92654,-2)	n:31500.0	formulas+pycel
+181	ROUNDDOWN(3.7,0)	n:3.0	formulas+pycel
+182	ROUNDDOWN(-3.7,0)	n:-3.0	formulas+pycel
+183	ROUNDDOWN(3.14159,3)	n:3.141	formulas+pycel
+184	MROUND(10,3)	n:9.0	formulas
+185	MROUND(-10,-3)	n:-9.0	formulas
+186	MROUND(1.3,0.2)	n:1.4	doc: MROUND doc example
+187	MROUND(5,-2)	e:#NUM!	formulas
+188	CEILING(2.5,1)	n:3.0	formulas+pycel
+189	CEILING(-2.5,-2)	n:-4.0	formulas+pycel
+190	CEILING(-2.5,2)	n:-2.0	formulas+pycel
+191	CEILING(1.5,0.1)	n:1.5	formulas+pycel
+192	CEILING(0.234,0.01)	n:0.24	formulas+pycel
+193	CEILING.MATH(24.3,5)	n:25.0	formulas+pycel
+194	CEILING.MATH(6.7)	n:7.0	formulas+pycel
+195	CEILING.MATH(-8.1,2)	n:-8.0	formulas+pycel
+196	CEILING.MATH(-5.5,2,-1)	n:-6.0	formulas+pycel
+197	CEILING.PRECISE(4.3)	n:5.0	formulas+pycel
+198	CEILING.PRECISE(-4.3)	n:-4.0	doc: CEILING.PRECISE doc example
+199	CEILING.PRECISE(4.3,-2)	n:6.0	formulas+pycel
+200	FLOOR(3.7,2)	n:2.0	formulas+pycel
+201	FLOOR(-2.5,-2)	n:-2.0	formulas+pycel
+202	FLOOR(1.58,0.1)	n:1.5	formulas+pycel
+203	FLOOR(0.234,0.01)	n:0.23	formulas+pycel
+204	FLOOR(-2.5,2)	n:-4.0	formulas+pycel
+205	FLOOR.MATH(24.3,5)	n:20.0	formulas+pycel
+206	FLOOR.MATH(6.7)	n:6.0	formulas+pycel
+207	FLOOR.MATH(-8.1,2)	n:-10.0	formulas+pycel
+208	FLOOR.MATH(-5.5,2,-1)	n:-4.0	formulas+pycel
+209	FLOOR.PRECISE(-3.2,-1)	n:-4.0	formulas+pycel
+210	FLOOR.PRECISE(3.2)	n:3.0	formulas+pycel
+211	INT(8.9)	n:8.0	formulas+pycel
+212	INT(-8.9)	n:-9.0	formulas+pycel
+213	TRUNC(8.9)	n:8.0	formulas+pycel
+214	TRUNC(-8.9)	n:-8.0	formulas+pycel
+215	TRUNC(3.14159,2)	n:3.14	formulas+pycel
+216	TRUNC(1234.5,-2)	n:1200.0	formulas+pycel
+217	MOD(3,2)	n:1.0	formulas+pycel
+218	MOD(-3,2)	n:1.0	formulas+pycel
+219	MOD(3,-2)	n:-1.0	formulas+pycel
+220	MOD(-3,-2)	n:-1.0	formulas+pycel
+221	MOD(5,0)	e:#DIV/0!	formulas+pycel
+222	MOD(5.5,2)	n:1.5	formulas+pycel
+226	POWER(5,2)	n:25.0	formulas+pycel
+227	POWER(98.6,3.2)	n:2401077.2220695773	formulas+pycel
+228	POWER(4,5/4)	n:5.656854249492381	formulas+pycel
+229	POWER(-8,1/3)	n:-2.0	excel: measured in Excel 16.0.20326 by bench/office_check.py; Excel takes odd roots of negative numbers
+230	POWER(0,0)	e:#NUM!	doc: POWER doc
+231	POWER(0,-1)	e:#DIV/0!	formulas+pycel
+232	SQRT(16)	n:4.0	formulas+pycel
+233	SQRT(-16)	e:#NUM!	formulas+pycel
+234	SQRTPI(1)	n:1.7724538509055159	formulas
+235	SQRTPI(2)	n:2.5066282746310002	formulas
+236	EXP(1)	n:2.718281828459045	formulas+pycel
+237	EXP(2)	n:7.38905609893065	formulas+pycel
+238	LN(86)	n:4.454347296253507	formulas+pycel
+239	LN(EXP(3))	n:3.0	formulas+pycel
+240	LN(0)	e:#NUM!	formulas+pycel
+241	LOG(10)	n:1.0	formulas+pycel
+242	LOG(8,2)	n:3.0	formulas+pycel
+243	LOG(86,2.7182818)	n:4.454347342888286	formulas+pycel
+244	LOG10(86)	n:1.9344984512435677	formulas+pycel
+245	LOG10(1E5)	n:5.0	pycel
+246	PI()	n:3.141592653589793	formulas+pycel
+247	SIN(PI())	n:1.2246467991473532e-16	formulas+pycel
+248	SIN(PI()/2)	n:1.0	formulas+pycel
+249	COS(1.047)	n:0.5001710745970701	formulas+pycel
+250	COS(60*PI()/180)	n:0.5000000000000001	formulas+pycel
+251	TAN(0.785)	n:0.9992039901050427	formulas+pycel
+252	ASIN(-0.5)	n:-0.5235987755982989	formulas+pycel
+253	ACOS(-0.5)	n:2.0943951023931957	formulas+pycel
+254	ATAN(1)	n:0.7853981633974483	formulas+pycel
+255	ATAN2(1,1)	n:0.7853981633974483	formulas+pycel
+256	ATAN2(-1,-1)	n:-2.356194490192345	formulas+pycel
+257	ATAN2(0,0)	e:#DIV/0!	doc: ATAN2 doc
+258	SINH(1)	n:1.1752011936438014	formulas+pycel
+259	COSH(4)	n:27.308232836016487	formulas+pycel
+260	TANH(-2)	n:-0.9640275800758169	formulas+pycel
+261	ASINH(-2.5)	n:-1.6472311463710958	formulas+pycel
+262	ACOSH(10)	n:2.993222846126381	formulas+pycel
+263	ATANH(0.76159416)	n:1.0000000096297197	formulas+pycel
+264	COT(30)	n:-0.15611995216165922	formulas
+265	CSC(15)	n:1.5377805615408537	formulas
+266	SEC(45)	n:1.9035944074044246	formulas
+267	DEGREES(PI())	n:180.0	formulas+pycel
+268	RADIANS(270)	n:4.71238898038469	formulas+pycel
+269	FACT(5)	n:120.0	formulas+pycel
+270	FACT(1.9)	n:1.0	formulas+pycel
+271	FACT(0)	n:1.0	formulas+pycel
+272	FACT(-1)	e:#NUM!	formulas+pycel
+273	FACTDOUBLE(6)	n:48.0	doc: agrees with formulas
+274	FACTDOUBLE(7)	n:105.0	doc: agrees with formulas
+279	PERMUT(100,3)	n:970200.0	formulas
+280	PERMUT(3,2)	n:6.0	formulas
+281	GCD(5,2)	n:1.0	formulas+pycel
+282	GCD(24,36)	n:12.0	formulas+pycel
+283	GCD(7,1)	n:1.0	formulas+pycel
+284	GCD(5,0)	n:5.0	formulas+pycel
+285	LCM(5,2)	n:10.0	formulas+pycel
+286	LCM(24,36)	n:72.0	formulas+pycel
+287	EVEN(1.5)	n:2.0	formulas+pycel
+288	EVEN(3)	n:4.0	formulas+pycel
+289	EVEN(-1)	n:-2.0	formulas+pycel
+290	ODD(1.5)	n:3.0	formulas+pycel
+291	ODD(3)	n:3.0	formulas+pycel
+292	ODD(2)	n:3.0	formulas+pycel
+293	ODD(-1)	n:-1.0	formulas+pycel
+294	MULTINOMIAL(2,3,4)	n:1260.0	formulas
+299	DECIMAL("FF",16)	n:255.0	formulas
+300	DECIMAL("111",2)	n:7.0	formulas
+301	DECIMAL("zap",36)	n:45745.0	formulas
+302	ROMAN(499)	s:CDXCIX	formulas
+303	ROMAN(1999)	s:MCMXCIX	formulas
+304	ROMAN(3999)	s:MMMCMXCIX	formulas
+305	ARABIC("LVII")	n:57.0	formulas
+306	ARABIC("mcmxii")	n:1912.0	formulas
+307	SUMIF(Data!A2:A11,">20")	n:220.0	formulas+pycel
+308	SUMIF(Data!D2:D11,"East",Data!A2:A11)	n:45.0	formulas+pycel
+309	SUMIF(Data!B2:B11,"a*",Data!E2:E11)	n:11.0	formulas+pycel
+310	SUMIF(Data!B2:B11,"?????",Data!E2:E11)	n:16.0	doc: agrees with pycel
+311	SUMIF(Data!A2:A11,"<>0")	n:254.5	formulas+pycel
+312	SUMIF(Data!A2:A11,10)	n:10.0	formulas+pycel
+313	SUMIF(Data!A2:A11,"10")	n:10.0	formulas+pycel
+314	SUMIF(Data!B2:B11,"apple",Data!A2:A11)	n:12.5	formulas+pycel
+315	SUMIF(Data!B2:B11,"<c",Data!A2:A11)	n:32.5	formulas+pycel
+316	SUMIF(Data!F2:F11,"6")	n:0.0	doc: agrees with pycel: the matching cell is text, which SUMIF does not add
+317	SUMIF(Data!F2:F11,6)	n:0.0	doc: agrees with pycel
+318	SUMIF(Data!A2:A11,">="&Data!A3)	n:240.0	formulas+pycel
+319	SUMIFS(Data!A2:A11,Data!D2:D11,"East",Data!E2:E11,">3")	n:5.0	formulas+pycel
+320	SUMIFS(Data!E2:E11,Data!D2:D11,"<>East")	n:39.0	formulas+pycel
+321	SUMIFS(Data!E2:E11,Data!C2:C11,">="&DATE(2024,3,1),Data!C2:C11,"<"&DATE(2024,10,1))	n:29.0	formulas+pycel
+322	SUMIFS(Data!A2:A11,Data!B2:B11,"*a*",Data!D2:D11,"East")	n:10.0	formulas+pycel
+323	SUBTOTAL(9,Data!A2:A11)	n:254.5	pycel
+324	SUBTOTAL(1,Data!A2:A11)	n:25.45	pycel
+325	SUBTOTAL(2,Data!F2:F11)	n:4.0	pycel
+327	SUBTOTAL(4,Data!A2:A11)	n:100.0	pycel
+328	SUBTOTAL(5,Data!A2:A11)	n:-3.0	pycel
+333	SUBTOTAL(109,Data!A2:A11)	n:254.5	pycel
+341	INDEX(SEQUENCE(4,1,0,-2),4)	n:-6.0	doc: by definition: SEQUENCE(4,1,0,-2) = {0;-2;-4;-6}
+342	SUM(MMULT({1,2;3,4},{5;6}))	n:56.0	formulas
+343	INDEX(MMULT({1,2;3,4},{5,6;7,8}),2,1)	n:43.0	formulas
+344	MDETERM({1,3,8,5;1,3,6,1;1,1,1,0;7,3,10,2})	n:87.99999999999996	formulas
+345	MDETERM({3,6;1,1})	n:-3.0	formulas
+346	MDETERM({1,2})	e:#VALUE!	formulas
+347	SUM(TRANSPOSE({1,2,3}))	n:6.0	formulas
+348	INDEX(TRANSPOSE({1,2,3;4,5,6}),3,2)	n:6.0	formulas
+349	RAND()<1	b:TRUE	formulas
+350	RANDBETWEEN(5,5)	n:5.0	formulas
+351	AVERAGE(Data!A2:A11)	n:25.45	formulas+pycel
+352	AVERAGE(1,2,3,4)	n:2.5	formulas+pycel
+353	AVERAGE(Data!F2:F11)	n:5.5	doc: agrees with pycel
+354	AVERAGE(Data!B2:B11)	e:#DIV/0!	formulas+pycel
+355	AVERAGEA(Data!F2:F11)	n:2.875	formulas
+356	AVERAGEA(1,TRUE,"x")	e:#VALUE!	formulas
+357	AVERAGEIF(Data!D2:D11,"East",Data!A2:A11)	n:11.25	formulas+pycel
+358	AVERAGEIF(Data!A2:A11,">10")	n:48.0	formulas+pycel
+359	AVERAGEIF(Data!A2:A11,">1000")	e:#DIV/0!	formulas+pycel
+360	AVERAGEIFS(Data!A2:A11,Data!D2:D11,"West",Data!E2:E11,">5")	n:60.0	formulas+pycel
+361	COUNT(Data!A2:A11)	n:10.0	formulas+pycel
+362	COUNT(Data!F2:F11)	n:4.0	doc: agrees with pycel
+363	COUNT(1,"2",TRUE,"x")	n:3.0	doc: COUNT doc: numbers, numeric text and logicals typed as arguments are counted
+364	COUNTA(Data!F2:F11)	n:8.0	formulas
+365	COUNTA(Data!B2:B11)	n:10.0	formulas
+366	COUNTBLANK(Data!F2:F11)	n:2.0	formulas
+367	COUNTIF(Data!D2:D11,"East")	n:4.0	formulas+pycel
+368	COUNTIF(Data!D2:D11,"east")	n:4.0	formulas+pycel
+369	COUNTIF(Data!A2:A11,">=30")	n:4.0	formulas+pycel
+370	COUNTIF(Data!B2:B11,"*an*")	n:2.0	formulas+pycel
+371	COUNTIF(Data!B2:B11,"<>apple")	n:8.0	formulas+pycel
+372	COUNTIF(Data!F2:F11,"")	n:2.0	formulas+pycel
+373	COUNTIF(Data!F2:F11,"<>")	n:8.0	doc: agrees with pycel: non-blank cells
+374	COUNTIF(Data!F2:F11,TRUE)	n:1.0	doc: agrees with formulas
+375	COUNTIF(Data!F2:F11,"6")	n:1.0	formulas+pycel
+376	COUNTIF(Data!F2:F11,">5")	n:2.0	doc: agrees with pycel: numbers 7 and 9; text "6" is not compared numerically
+377	COUNTIF(Data!B2:B11,"?????")	n:4.0	doc: agrees with pycel: apple, elder, grape, apple
+378	COUNTIF(Data!A2:A11,"=0")	n:1.0	formulas+pycel
+379	COUNTIFS(Data!D2:D11,"East",Data!A2:A11,">5")	n:2.0	formulas+pycel
+380	COUNTIFS(Data!D2:D11,"<>East",Data!E2:E11,"<5")	n:2.0	formulas+pycel
+381	COUNTIFS(Data!C2:C11,">="&DATE(2024,6,1))	n:5.0	formulas+pycel
+382	MAX(Data!A2:A11)	n:100.0	formulas+pycel
+383	MAX(Data!F2:F11)	n:9.0	doc: agrees with pycel
+384	MAX(1,"5",TRUE)	n:5.0	doc: agrees with formulas
+385	MAX(Data!B2:B11)	n:0.0	formulas+pycel
+386	MAXA(Data!F2:F11)	n:9.0	formulas
+387	MAXIFS(Data!A2:A11,Data!D2:D11,"East")	n:30.0	formulas+pycel
+388	MAXIFS(Data!A2:A11,Data!D2:D11,"Nowhere")	n:0.0	formulas+pycel
+389	MIN(Data!A2:A11)	n:-3.0	formulas+pycel
+390	MINA(Data!F2:F11)	n:0.0	formulas
+391	MINIFS(Data!E2:E11,Data!D2:D11,"West",Data!A2:A11,">20")	n:4.0	formulas+pycel
+392	MEDIAN(Data!A2:A11)	n:15.0	formulas
+393	MEDIAN(1,2,3,4,5)	n:3.0	formulas
+394	MEDIAN(3,1,2)	n:2.0	formulas
+395	MODE(Data!E2:E11,3,3)	n:3.0	formulas
+396	MODE.SNGL(1,2,2,3,3)	n:2.0	formulas
+397	MODE(1,2,3)	e:#N/A	formulas
+398	STDEV(Data!A2:A11)	n:31.733657211232366	formulas
+399	STDEV.S(Data!E2:E11)	n:3.0276503540974917	formulas
+400	STDEVA(Data!F2:F11)	n:3.6030740843261686	formulas
+401	STDEVP(Data!A2:A11)	n:30.10519058235639	formulas
+402	STDEV.P(Data!E2:E11)	n:2.8722813232690143	formulas
+403	STDEVPA(Data!F2:F11)	n:3.370367190678191	formulas
+404	VAR(Data!A2:A11)	n:1007.0249999999999	formulas
+405	VAR.S(Data!E2:E11)	n:9.166666666666666	formulas
+406	VARA(Data!F2:F11)	n:12.982142857142858	formulas
+407	VARP(Data!A2:A11)	n:906.3224999999999	formulas
+408	VAR.P(Data!E2:E11)	n:8.25	formulas
+409	VARPA(Data!F2:F11)	n:11.359375	formulas
+410	VAR(5)	e:#DIV/0!	formulas
+411	LARGE(Data!A2:A11,1)	n:100.0	formulas+pycel
+412	LARGE(Data!A2:A11,3)	n:40.0	formulas+pycel
+413	LARGE(Data!A2:A11,11)	e:#NUM!	formulas+pycel
+414	SMALL(Data!A2:A11,1)	n:-3.0	formulas+pycel
+415	SMALL(Data!A2:A11,4)	n:5.0	formulas+pycel
+416	RANK(30,Data!A2:A11)	n:4.0	formulas
+417	RANK(30,Data!A2:A11,1)	n:7.0	formulas
+418	RANK(31,Data!A2:A11)	e:#N/A	formulas
+419	RANK.EQ(5,Data!A2:A11)	n:7.0	formulas
+420	RANK.AVG(3,{1,3,3,5})	n:2.5	formulas
+421	RANK.AVG(3,{1,3,3,5},1)	n:2.5	formulas
+422	PERCENTILE(Data!A2:A11,0.3)	n:4.249999999999999	formulas
+423	PERCENTILE.INC(Data!E2:E11,0.9)	n:9.1	formulas
+424	PERCENTILE.EXC(Data!E2:E11,0.25)	n:2.75	formulas
+425	PERCENTILE.EXC(Data!E2:E11,0.01)	e:#NUM!	formulas
+426	QUARTILE(Data!A2:A11,1)	n:3.125	formulas
+427	QUARTILE.INC(Data!A2:A11,3)	n:37.5	formulas
+428	QUARTILE.EXC(Data!E2:E11,1)	n:2.75	formulas
+429	QUARTILE(Data!A2:A11,5)	e:#NUM!	formulas
+430	PERCENTRANK(Data!A2:A11,30)	n:0.666	formulas
+431	PERCENTRANK.INC(Data!E2:E11,4)	n:0.333	formulas
+432	PERCENTRANK(Data!A2:A11,33)	n:0.7	formulas
+433	PERCENTRANK({1,2,3,4,5,6,7,8,9,10},4.5,2)	n:0.38	formulas
+434	CORREL(Data!A2:A11,Data!G2:G11)	n:0.9975615120521226	formulas
+435	PEARSON(Data!E2:E11,Data!A2:A11)	n:0.505663333094709	formulas
+436	COVAR(Data!A2:A11,Data!G2:G11)	n:878.4949999999999	formulas
+437	COVARIANCE.P(Data!E2:E11,Data!G2:G11)	n:44.64999999999999	formulas
+438	COVARIANCE.S(Data!E2:E11,Data!G2:G11)	n:49.61111111111111	formulas
+439	SLOPE(Data!G2:G11,Data!A2:A11)	n:0.969296249403496	formulas+pycel
+440	INTERCEPT(Data!G2:G11,Data!A2:A11)	n:3.2314104526810254	formulas+pycel
+441	RSQ(Data!G2:G11,Data!A2:A11)	n:0.995128970327717	formulas
+442	STEYX(Data!G2:G11,Data!A2:A11)	n:2.282567463481594	formulas
+443	FORECAST(60,Data!G2:G11,Data!A2:A11)	n:61.38918541689079	formulas+pycel
+444	FORECAST.LINEAR(25,Data!G2:G11,Data!E2:E11)	n:133.43636363636364	formulas
+445	GEOMEAN(Data!E2:E11)	n:4.5287286881167645	formulas
+446	GEOMEAN(4,5,8,7,11,4,3)	n:5.476986969656962	formulas
+447	HARMEAN(Data!E2:E11)	n:3.4141715214740547	formulas
+448	AVEDEV(Data!A2:A11)	n:23.639999999999997	formulas
+449	DEVSQ(Data!E2:E11)	n:82.5	formulas
+450	KURT(Data!A2:A11)	n:2.7374277607735786	formulas
+451	SKEW(Data!A2:A11)	n:1.600679035453599	formulas
+452	KURT(3,4,5,2,3,4,5,6,4,7)	n:-0.15179963720841405	formulas
+453	SKEW(3,4,5,2,3,4,5,6,4,7)	n:0.3595430714067974	formulas
+454	STANDARDIZE(42,40,1.5)	n:1.3333333333333333	formulas
+455	NORMDIST(42,40,1.5,TRUE)	n:0.9087887802741321	formulas
+456	NORM.DIST(42,40,1.5,FALSE)	n:0.10934004978399575	formulas
+457	NORMSDIST(1.333333)	n:0.9087887256040952	formulas
+458	NORM.S.DIST(1.333333,TRUE)	n:0.9087887256040952	formulas
+459	NORM.S.DIST(1.333333,FALSE)	n:0.16401014756936722	formulas
+460	NORM.S.DIST(-3.5,TRUE)	n:0.0002326290790355401	formulas
+461	NORMINV(0.908789,40,1.5)	n:42.00000200956616	formulas
+462	NORM.INV(0.5,10,2)	n:10.0	formulas
+463	NORMSINV(0.908789)	n:1.3333346730441071	formulas
+464	NORM.S.INV(0.001)	n:-3.090232306167813	formulas
+465	NORM.S.INV(0.999999)	n:4.753424308817089	formulas
+466	EXPON.DIST(0.2,10,TRUE)	n:0.8646647167633873	formulas
+467	EXPON.DIST(0.2,10,FALSE)	n:1.353352832366127	formulas
+468	POISSON.DIST(2,5,FALSE)	n:0.08422433748856832	formulas
+469	POISSON.DIST(2,5,TRUE)	n:0.12465201948308108	formulas
+470	BINOM.DIST(6,10,0.5,FALSE)	n:0.2050781249999999	formulas
+471	BINOM.DIST(6,10,0.5,TRUE)	n:0.828125	formulas
+472	TRIMMEAN(Data!A2:A11,0.2)	n:19.6875	formulas
+473	TRIMMEAN({4,5,6,7,2,3,4,5,1,2,3},0.2)	n:3.7777777777777777	formulas
+474	SUM(FREQUENCY(Data!A2:A11,{10,30,50}))	n:10.0	formulas
+475	INDEX(FREQUENCY(Data!A2:A11,{10,30,50}),2)	n:2.0	formulas
+476	INDEX(FREQUENCY(Data!A2:A11,{10,30,50}),4)	n:1.0	formulas
+477	GAMMALN(4.5)	n:2.453736570842443	formulas
+478	GAMMA(2.5)	n:1.3293403881791372	formulas+pycel
+479	GAMMA(-3.75)	n:0.2678661288614166	formulas+pycel
+480	GAMMA(0)	e:#NUM!	formulas+pycel
+481	FISHER(0.75)	n:0.9729550745276566	formulas
+482	FISHERINV(0.972955)	n:0.7499999673941484	formulas
+483	CONCATENATE("a","b",1,TRUE)	s:ab1TRUE	formulas+pycel
+484	CONCAT(Data!B2:B4)	s:applebananacherry	formulas+pycel
+485	CONCAT("x",Data!A2:A3)	s:x1020	formulas+pycel
+486	TEXTJOIN(", ",TRUE,Data!B2:B5)	s:apple, banana, cherry, date	formulas
+487	TEXTJOIN("-",FALSE,Data!F4:F6)	s:TRUE--5	formulas
+488	TEXTJOIN("-",TRUE,Data!F4:F6)	s:TRUE-5	formulas
+489	LEFT("Sale Price",4)	s:Sale	formulas+pycel
+490	LEFT("Sweden")	s:S	formulas+pycel
+491	LEFT("abc",10)	s:abc	formulas+pycel
+492	LEFT("abc",-1)	e:#VALUE!	formulas+pycel
+493	RIGHT("Sale Price",5)	s:Price	formulas+pycel
+494	RIGHT("Stock Number")	s:r	formulas+pycel
+495	MID("Fluid Flow",1,5)	s:Fluid	formulas+pycel
+496	MID("Fluid Flow",7,20)	s:Flow	formulas+pycel
+497	MID("Fluid Flow",20,5)	s:	doc: MID doc: start beyond the text returns empty text
+498	MID("abc",0,1)	e:#VALUE!	formulas+pycel
+499	LEN("Phoenix, AZ")	n:11.0	formulas+pycel
+500	LEN("")	n:0.0	formulas+pycel
+501	LEN("     One   ")	n:11.0	formulas+pycel
+502	LEN(123.45)	n:6.0	formulas+pycel
+503	LEN(TRUE)	n:4.0	formulas+pycel
+504	LOWER("E. E. Cummings")	s:e. e. cummings	formulas+pycel
+505	UPPER("total")	s:TOTAL	formulas+pycel
+506	PROPER("this is a TITLE")	s:This Is A Title	formulas
+507	PROPER("2-way street")	s:2-Way Street	formulas
+508	PROPER("76BudGet")	s:76Budget	formulas
+509	PROPER("o'neil's")	s:O'Neil'S	formulas
+510	TRIM(" First Quarter   Earnings ")	s:First Quarter Earnings	doc: TRIM doc example
+511	CLEAN("a"&CHAR(9)&"b"&CHAR(10))	s:ab	formulas
+512	SUBSTITUTE("Sales Data","Sales","Cost")	s:Cost Data	formulas+pycel
+513	SUBSTITUTE("Quarter 1, 2008","1","2",1)	s:Quarter 2, 2008	formulas+pycel
+514	SUBSTITUTE("Quarter 1, 2011","1","2",3)	s:Quarter 1, 2012	formulas+pycel
+515	SUBSTITUTE("aaa","a","b")	s:bbb	formulas+pycel
+516	SUBSTITUTE("aaa","","b")	s:aaa	doc: empty old_text leaves the text unchanged
+517	REPLACE("abcdefghijk",6,5,"*")	s:abcde*k	formulas+pycel
+518	REPLACE("2009",3,2,"10")	s:2010	formulas+pycel
+519	REPLACE("123456",1,3,"@")	s:@456	formulas+pycel
+520	FIND("M","Miriam McGovern")	n:1.0	formulas+pycel
+521	FIND("m","Miriam McGovern")	n:6.0	formulas+pycel
+522	FIND("M","Miriam McGovern",3)	n:8.0	formulas+pycel
+523	FIND("z","abc")	e:#VALUE!	formulas+pycel
+524	FIND("","abc")	n:1.0	formulas+pycel
+525	SEARCH("e","Statements",6)	n:7.0	formulas
+526	SEARCH("margin","Profit Margin")	n:8.0	formulas
+527	SEARCH("?a","xbab")	n:2.0	doc: SEARCH doc: wildcards ? and * are allowed
+528	SEARCH("b*d","abcde")	n:2.0	doc: SEARCH doc: wildcards ? and * are allowed
+529	SEARCH("~*","a*b")	n:2.0	doc: SEARCH doc: ~ escapes a wildcard
+530	SEARCH("x","abc")	e:#VALUE!	formulas
+531	REPT("*-",3)	s:*-*-*-	formulas
+532	REPT("ab",0)	s:	doc: REPT doc: 0 repetitions returns empty text
+533	EXACT("word","word")	b:TRUE	formulas
+534	EXACT("Word","word")	b:FALSE	formulas
+535	TEXT(1234.567,"$#,##0.00")	s:$1,234.57	formulas+pycel
+536	TEXT(0.285,"0.0%")	s:28.5%	formulas+pycel
+537	TEXT(45292,"yyyy-mm-dd")	s:2024-01-01	formulas+pycel
+538	TEXT(45292,"dddd, mmmm d, yyyy")	s:Monday, January 1, 2024	formulas+pycel
+539	TEXT(45292.75,"h:mm AM/PM")	s:6:00 PM	doc: agrees with pycel
+540	TEXT(45292.5,"hh:mm:ss")	s:12:00:00	formulas+pycel
+541	TEXT(-5,"0;(0)")	s:(5)	doc: agrees with pycel; the second section has no minus sign
+544	TEXT(0.5,"# ?/?")	s: 1/2	excel: measured in Excel 16.0.20326 by bench/office_check.py; the place of the whole number stays, as a space
+545	TEXT(3.25,"# ?/?")	s:3 1/4	doc: by definition
+546	TEXT(12,"000")	s:012	formulas+pycel
+547	TEXT(12.3456,"0.00")	s:12.35	formulas+pycel
+548	TEXT("abc","@")	s:abc	formulas+pycel
+549	TEXT(1.5,"[h]:mm")	s:36:00	doc: agrees with pycel
+550	TEXT(45292,"mmm d")	s:Jan 1	formulas+pycel
+551	TEXT(45292,"ddd")	s:Mon	formulas+pycel
+552	TEXT(0.123,"0.00E+00")	s:1.23E-01	doc: agrees with formulas
+553	TEXT(1234.5,"General")	s:1234.5	doc: General format
+554	VALUE("$1,000")	n:1000.0	doc: VALUE doc example
+555	VALUE("16:48:00")-VALUE("12:00:00")	n:0.19999999999999996	doc: agrees with formulas (VALUE doc example: 0.2)
+556	VALUE("abc")	e:#VALUE!	formulas+pycel
+557	VALUE("1.5E3")	n:1500.0	formulas+pycel
+558	VALUE("12%")	n:0.12	doc: Excel coerces percentage text
+559	NUMBERVALUE("2.500,27",",",".")	n:2500.27	formulas
+560	NUMBERVALUE("3.5%")	n:0.035	formulas
+561	FIXED(1234.567,1)	s:1,234.6	formulas
+562	FIXED(1234.567,-1)	s:1,230	formulas
+563	FIXED(-1234.567,-1,TRUE)	s:-1230	formulas
+564	FIXED(44.332)	s:44.33	formulas
+568	CHAR(65)	s:A	formulas
+569	CHAR(33)	s:!	formulas
+570	CODE("A")	n:65.0	formulas
+571	CODE("!")	n:33.0	formulas
+572	CODE("")	e:#VALUE!	formulas
+573	UNICHAR(66)	s:B	formulas
+574	UNICHAR(8364)	s:€	formulas
+575	UNICODE("B")	n:66.0	formulas
+576	UNICODE("€")	n:8364.0	formulas
+577	TEXTBEFORE("Red riding hood's red hood","hood")	s:Red riding 	formulas
+578	TEXTBEFORE("Red riding hood's red hood","hood",2)	s:Red riding hood's red 	formulas
+579	TEXTBEFORE("Red riding hood's red hood","HOOD",1,1)	s:Red riding 	formulas
+580	TEXTBEFORE("abc","x")	e:#N/A	formulas
+581	TEXTAFTER("Red riding hood's red hood","hood")	s:'s red hood	formulas
+582	TEXTAFTER("Red riding hood's red hood","hood",-1)	s:	doc: nothing follows the last "hood": empty text
+583	TEXTAFTER("Red riding hood's red hood","basket",1,0,0,"none")	s:none	formulas
+584	INDEX(TEXTSPLIT("a,b,c",","),2)	s:b	formulas
+585	COLUMNS(TEXTSPLIT("a,b,,c",",",,TRUE))	n:3.0	doc: ignore_empty=TRUE drops the empty field
+586	INDEX(TEXTSPLIT("a=1;b=2","=",";"),2,2)	s:2	formulas
+587	VALUETOTEXT("abc")	s:abc	formulas
+588	VALUETOTEXT("abc",1)	s:"abc"	formulas
+589	VALUETOTEXT(12.5)	s:12.5	formulas
+590	LEFT(Data!B3,3)&RIGHT(Data!B4,2)	s:banry	formulas+pycel
+591	UPPER(Data!B2)&"-"&Data!A2	s:APPLE-10	formulas+pycel
+592	DATE(2024,1,15)	n:45306.0	formulas+pycel
+593	DATE(2008,14,2)	n:39846.0	formulas+pycel
+594	DATE(2008,1,35)	n:39482.0	formulas+pycel
+595	DATE(108,1,2)	n:39449.0	formulas+pycel
+596	DATE(2024,0,1)	n:45261.0	formulas+pycel
+597	DATE(2024,2,30)	n:45352.0	formulas+pycel
+598	DATE(1900,2,29)	n:60.0	formulas+pycel
+599	DATE(1900,3,1)	n:61.0	formulas+pycel
+600	DATE(2024,-1,1)	n:45231.0	formulas+pycel
+601	DATE(10000,1,1)	e:#NUM!	formulas+pycel
+602	TIME(12,0,0)	n:0.5	formulas
+603	TIME(16,48,10)	n:0.7001157407407407	formulas
+604	TIME(0,0,0)	n:0.0	formulas
+605	TIME(25,0,0)	n:0.04166666666666674	formulas
+606	TIME(0,-1,0)	e:#NUM!	formulas
+607	TIME(0,90,0)	n:0.0625	formulas
+608	YEAR(45292)	n:2024.0	formulas+pycel
+609	MONTH(45292)	n:1.0	formulas+pycel
+610	DAY(45292)	n:1.0	formulas+pycel
+611	YEAR(Data!C2)	n:2024.0	formulas+pycel
+612	MONTH(Data!C3)	n:2.0	formulas+pycel
+613	DAY(Data!C3)	n:29.0	formulas+pycel
+614	YEAR(60)	n:1900.0	formulas+pycel
+615	MONTH(60)	n:2.0	formulas+pycel
+616	DAY(60)	n:29.0	formulas+pycel
+617	DAY(59)	n:28.0	formulas+pycel
+618	DAY(61)	n:1.0	formulas+pycel
+619	YEAR(0)	n:1900.0	formulas+pycel
+620	MONTH(0)	n:1.0	formulas+pycel
+621	DAY(0)	n:0.0	formulas+pycel
+622	YEAR("2024-03-05")	n:2024.0	doc: agrees with formulas
+623	DAY("5-Mar-2024")	n:5.0	doc: agrees with formulas
+624	HOUR(0.75)	n:18.0	formulas+pycel
+625	HOUR(45292.9999)	n:23.0	formulas+pycel
+626	MINUTE(0.5104166667)	n:15.0	formulas+pycel
+627	SECOND(0.5104166667)	n:0.0	formulas+pycel
+628	SECOND("4:48:18 PM")	n:18.0	formulas+pycel
+629	HOUR("15:30")	n:15.0	formulas+pycel
+630	WEEKDAY(45292)	n:2.0	formulas+pycel
+631	WEEKDAY(45292,2)	n:1.0	formulas
+632	WEEKDAY(45292,3)	n:0.0	formulas
+633	WEEKDAY(45292,11)	n:1.0	formulas
+634	WEEKDAY(45292,16)	n:3.0	formulas
+635	WEEKDAY(1)	n:1.0	formulas+pycel
+636	WEEKDAY(Data!C2)	n:2.0	formulas+pycel
+637	WEEKDAY(45292,4)	e:#NUM!	formulas
+638	WEEKNUM(45292)	n:1.0	formulas
+639	WEEKNUM(DATE(2024,3,9))	n:10.0	formulas
+640	WEEKNUM(DATE(2024,3,9),2)	n:10.0	formulas
+641	WEEKNUM(DATE(2024,12,31))	n:53.0	formulas
+642	WEEKNUM(DATE(2024,12,31),21)	n:1.0	formulas
+643	WEEKNUM(DATE(2021,1,1),21)	n:53.0	formulas
+644	ISOWEEKNUM(DATE(2012,3,9))	n:10.0	formulas
+645	ISOWEEKNUM(DATE(2021,1,1))	n:53.0	formulas
+646	ISOWEEKNUM(DATE(2020,12,31))	n:53.0	formulas
+647	EDATE(DATE(2011,1,15),-1)	n:40527.0	formulas+pycel
+648	EDATE(DATE(2024,1,31),1)	n:45351.0	doc: agrees with formulas: 2024-02-29
+649	EDATE(DATE(2024,3,31),-1)	n:45351.0	doc: agrees with formulas: 2024-02-29
+650	EOMONTH(DATE(2011,1,1),1)	n:40602.0	formulas+pycel
+651	EOMONTH(DATE(2011,1,1),-3)	n:40482.0	formulas+pycel
+652	EOMONTH(DATE(2024,2,10),0)	n:45351.0	formulas+pycel
+653	DATEDIF(DATE(2001,1,1),DATE(2003,1,1),"Y")	n:2.0	formulas
+654	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"D")	n:440.0	formulas
+655	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"YD")	n:75.0	formulas
+656	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"M")	n:14.0	formulas
+657	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"MD")	n:14.0	formulas
+658	DATEDIF(DATE(2001,6,1),DATE(2002,8,15),"YM")	n:2.0	formulas
+659	DATEDIF(DATE(2024,1,31),DATE(2024,3,1),"M")	n:1.0	formulas
+660	DATEDIF(DATE(2024,3,1),DATE(2024,1,1),"D")	e:#NUM!	formulas
+661	DAYS(DATE(2021,3,15),DATE(2021,2,1))	n:42.0	formulas
+662	DAYS("2021-12-31","2021-01-01")	n:364.0	formulas
+663	DAYS360(DATE(2011,1,30),DATE(2011,12,31))	n:330.0	formulas
+664	DAYS360(DATE(2011,1,30),DATE(2011,12,31),TRUE)	n:330.0	formulas
+665	DAYS360(DATE(2024,2,29),DATE(2024,3,31))	n:30.0	doc: US (NASD) method: last day of February becomes the 30th, then the 31st end date becomes the 30th
+666	DAYS360(DATE(2024,1,1),DATE(2024,2,29),FALSE)	n:58.0	formulas
+667	NETWORKDAYS(DATE(2012,10,1),DATE(2013,3,1))	n:110.0	formulas
+668	NETWORKDAYS(DATE(2012,10,1),DATE(2013,3,1),DATE(2012,11,22))	n:109.0	formulas
+669	NETWORKDAYS(DATE(2024,1,5),DATE(2024,1,1))	n:-5.0	formulas
+670	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,1,31))	n:22.0	formulas
+671	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,2,1),7)	n:24.0	formulas
+672	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,2,1),"0010001")	n:22.0	formulas
+673	NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,2,1),11)	n:27.0	formulas
+674	WORKDAY(DATE(2008,10,1),151)	n:39933.0	formulas
+675	WORKDAY(DATE(2008,10,1),151,{39771,39813,39823})	n:39937.0	formulas
+676	WORKDAY(DATE(2024,1,8),-5)	n:45292.0	formulas
+677	WORKDAY(DATE(2024,1,6),0)	n:45297.0	doc: 0 days returns the start date
+678	WORKDAY.INTL(DATE(2012,1,1),30,0)	e:#NUM!	formulas
+679	WORKDAY.INTL(DATE(2012,1,1),90,11)	n:41013.0	doc: WORKDAY.INTL doc example
+680	WORKDAY.INTL(DATE(2012,1,1),30,17)	n:40944.0	formulas
+681	WORKDAY.INTL(DATE(2012,1,1),10,"0000011")	n:40921.0	doc: by definition: 10 weekdays after Sunday 2012-01-01 is Friday 2012-01-13
+682	DATEVALUE("2008-08-22")	n:39682.0	formulas+pycel
+683	DATEVALUE("22-AUG-2008")	n:39682.0	formulas+pycel
+684	DATEVALUE("8/22/2008")	n:39682.0	formulas+pycel
+685	DATEVALUE("March 5, 2024")	n:45356.0	formulas+pycel
+686	DATEVALUE("abc")	e:#VALUE!	formulas+pycel
+687	TIMEVALUE("2:24 AM")	n:0.09999999999999999	formulas+pycel
+688	TIMEVALUE("22-Aug-2008 6:35 AM")	n:0.2743055555555556	doc: agrees with formulas (TIMEVALUE doc example)
+689	TIMEVALUE("18:00")	n:0.75	formulas+pycel
+690	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30))	n:0.5805555555555556	formulas+pycel
+691	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),1)	n:0.5765027322404371	formulas+pycel
+692	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),2)	n:0.5861111111111111	formulas+pycel
+693	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),3)	n:0.5780821917808219	formulas+pycel
+694	YEARFRAC(DATE(2012,1,1),DATE(2012,7,30),4)	n:0.5805555555555556	formulas+pycel
+695	YEARFRAC(DATE(2023,6,15),DATE(2025,3,1),1)	n:1.7107664233576643	formulas+pycel
+696	YEARFRAC(DATE(2024,2,29),DATE(2025,2,28),0)	n:1.0	doc: agrees with pycel; US 30/360 treats both February month-ends as the 30th
+697	YEARFRAC(DATE(2024,1,31),DATE(2024,3,31),0)	n:0.16666666666666666	formulas+pycel
+698	Data!C3-Data!C2	n:45.0	formulas+pycel
+699	DATE(2024,12,25)-DATE(2024,1,1)	n:359.0	formulas+pycel
+700	TEXT(Data!C2,"d mmm yyyy")	s:15 Jan 2024	formulas+pycel
+701	VLOOKUP(75,Tbl!A2:C6,2)	s:C	formulas+pycel
+702	VLOOKUP(75,Tbl!A2:C6,2,TRUE)	s:C	formulas+pycel
+703	VLOOKUP(80,Tbl!A2:C6,2,FALSE)	s:B	formulas+pycel
+704	VLOOKUP(81,Tbl!A2:C6,2,FALSE)	e:#N/A	formulas+pycel
+705	VLOOKUP(-1,Tbl!A2:C6,2)	e:#N/A	formulas+pycel
+706	VLOOKUP(100,Tbl!A2:C6,3)	n:1.0	formulas+pycel
+707	VLOOKUP(60,Tbl!A2:C6,4,FALSE)	e:#REF!	formulas+pycel
+708	VLOOKUP(60,Tbl!A2:C6,0,FALSE)	e:#VALUE!	doc: VLOOKUP doc: col_index_num < 1 is #VALUE!
+709	VLOOKUP("cherry",Data!B2:E11,4,FALSE)	n:2.0	formulas+pycel
+710	VLOOKUP("CHERRY",Data!B2:E11,3,FALSE)	s:East	formulas+pycel
+711	VLOOKUP("ch*",Data!B2:E11,4,FALSE)	n:2.0	formulas+pycel
+712	VLOOKUP("b?nana",Data!B2:E11,4,FALSE)	n:7.0	formulas+pycel
+713	VLOOKUP("apple",Data!B2:D11,3,FALSE)	s:East	formulas+pycel
+714	HLOOKUP("Wheels",Tbl!E1:G3,2,TRUE)	n:9.0	formulas+pycel
+715	HLOOKUP("Bearings",Tbl!E1:G3,3,FALSE)	n:7.0	formulas+pycel
+716	HLOOKUP("B",Tbl!E1:G3,3,TRUE)	n:5.0	formulas+pycel
+717	HLOOKUP("Bolts",Tbl!E1:G3,4)	e:#REF!	formulas+pycel
+718	LOOKUP(4.19,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	s:orange	formulas+pycel
+719	LOOKUP(5,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	s:orange	formulas+pycel
+720	LOOKUP(7.66,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	s:blue	formulas+pycel
+721	LOOKUP(0,{4.14,4.19,5.17,5.77,6.39},{"red","orange","yellow","green","blue"})	e:#N/A	formulas+pycel
+722	LOOKUP(85,Tbl!A2:C6)	n:2.0	formulas+pycel
+723	LOOKUP("C",{"a","b","c","d";1,2,3,4})	n:3.0	doc: LOOKUP doc: a wider-than-tall array is searched in its first row and returns from the last row
+724	MATCH(39,{25,38,40,41})	n:2.0	formulas+pycel
+725	MATCH(41,{25,38,40,41},0)	n:4.0	formulas+pycel
+726	MATCH(40,{41,40,38,25},-1)	n:2.0	formulas+pycel
+727	MATCH(26,{41,40,38,25},-1)	n:3.0	formulas+pycel
+728	MATCH(24,{25,38,40,41})	e:#N/A	formulas+pycel
+729	MATCH("banana",Data!B2:B11,0)	n:2.0	formulas+pycel
+730	MATCH("BANANA",Data!B2:B11,0)	n:2.0	formulas+pycel
+731	MATCH("g*",Data!B2:B11,0)	n:7.0	formulas+pycel
+732	MATCH(50,Data!A2:A11,0)	n:5.0	formulas+pycel
+733	MATCH(TRUE,Data!F2:F11,0)	n:3.0	formulas+pycel
+734	MATCH("6",Data!F2:F11,0)	n:6.0	formulas+pycel
+735	MATCH(6,Data!F2:F11,0)	e:#N/A	formulas+pycel
+736	XMATCH(4,{1,2,3,4,5})	n:4.0	formulas
+737	XMATCH(4.5,{1,2,3,4,5},1)	n:5.0	formulas
+738	XMATCH(4.5,{1,2,3,4,5},-1)	n:4.0	formulas
+739	XMATCH("gr*",Data!B2:B11,2)	n:7.0	formulas
+740	XMATCH("apple",Data!B2:B11,0,-1)	n:8.0	formulas
+741	XMATCH(6,{1,2,3,4,5})	e:#N/A	formulas
+742	XLOOKUP("fig",Data!B2:B11,Data!A2:A11)	n:5.0	formulas
+743	XLOOKUP("FIG",Data!B2:B11,Data!E2:E11)	n:6.0	formulas
+744	XLOOKUP("zzz",Data!B2:B11,Data!A2:A11,"missing")	s:missing	formulas
+745	XLOOKUP("zzz",Data!B2:B11,Data!A2:A11)	e:#N/A	formulas
+746	XLOOKUP(35,Data!A2:A11,Data!B2:B11,,1)	s:date	formulas
+747	XLOOKUP(35,Data!A2:A11,Data!B2:B11,,-1)	s:cherry	formulas
+748	XLOOKUP("apple",Data!B2:B11,Data!A2:A11,,0,-1)	n:2.5	formulas
+749	XLOOKUP("a?ple",Data!B2:B11,Data!A2:A11,,2)	n:10.0	formulas
+750	SUM(XLOOKUP("cherry",Data!B2:B11,Data!A2:E11))	n:45414.0	doc: by definition: row of cherry is 30, text, 2024-03-31 (45382), text, 2
+751	XLOOKUP(75,Tbl!A2:A6,Tbl!B2:B6,,-1)	s:C	formulas
+752	XLOOKUP(75,Tbl!A2:A6,Tbl!B2:B6,,1,2)	s:B	formulas
+753	INDEX(Data!A2:G11,3,2)	s:cherry	formulas+pycel
+754	INDEX(Data!A2:A11,4)	n:40.0	formulas+pycel
+755	INDEX(Data!A2:G2,5)	n:3.0	formulas+pycel
+756	INDEX(Data!A2:G11,11,1)	e:#REF!	formulas+pycel
+757	INDEX({1,2;3,4},2,2)	n:4.0	formulas+pycel
+758	INDEX({1,2;3,4},1)	n:1.0	formulas+pycel
+759	SUM(INDEX(Data!A2:E11,0,5))	n:55.0	doc: agrees with pycel: column 5 is Qty
+760	SUM(INDEX(Data!A2:E11,2,0))	n:45378.0	doc: agrees with pycel: 20 + 45351 + 7
+761	SUM(Data!A2:INDEX(Data!A2:A11,3))	n:60.0	doc: INDEX returns a reference usable in a range: A2:A4
+762	INDEX((Data!A2:B3,Data!D2:E3),1,2,2)	n:3.0	doc: agrees with formulas: E2
+763	ROW()	n:763.0	formulas+pycel
+764	ROW(Data!C10)	n:10.0	formulas+pycel
+765	ROW(Data!A5:B9)	n:5.0	formulas+pycel
+766	COLUMN()	n:2.0	formulas+pycel
+767	COLUMN(Data!D2)	n:4.0	formulas+pycel
+768	COLUMN(Data!C2:E9)	n:3.0	formulas+pycel
+769	ROWS(Data!A2:A11)	n:10.0	formulas
+770	ROWS({1,2;3,4;5,6})	n:3.0	doc: ROWS accepts array constants (doc example uses one)
+771	COLUMNS(Data!A2:G11)	n:7.0	formulas
+772	COLUMNS({1,2,3})	n:3.0	doc: COLUMNS accepts array constants (doc example uses one)
+773	AREAS(Data!A2:B3)	n:1.0	formulas
+774	AREAS((Data!A2:B3,Data!D2:E3,Data!G5))	n:3.0	formulas
+775	OFFSET(Data!A2,2,0)	n:30.0	pycel
+776	SUM(OFFSET(Data!A2,1,0,3,1))	n:90.0	doc: by definition: A3:A5 = 20+30+40
+777	SUM(OFFSET(Data!A2:A3,1,4,2,2))	n:9.0	doc: by definition: E3:F4 holds 7, "two", 2, TRUE; SUM of a range skips text and logicals
+778	OFFSET(Data!A2,-2,0)	e:#REF!	pycel
+779	ROWS(OFFSET(Data!A2,0,0,-3,1))	e:#REF!	doc: a height of -3 from row 2 runs above row 1
+780	INDIRECT("Data!A3")	n:20.0	formulas+pycel
+781	INDIRECT("Data!R4C2",FALSE)	s:cherry	pycel
+782	SUM(INDIRECT("Data!A2:A5"))	n:100.0	doc: agrees with formulas
+783	SUM(INDIRECT("Data!E:E"))	n:55.0	doc: agrees with formulas
+784	INDIRECT("'Data'!B5")	s:date	formulas+pycel
+785	INDIRECT("nonsense")	e:#REF!	formulas+pycel
+786	ADDRESS(2,3)	s:$C$2	formulas
+787	ADDRESS(2,3,2)	s:C$2	formulas
+788	ADDRESS(2,3,2,FALSE)	s:R2C[3]	formulas
+789	ADDRESS(2,3,1,FALSE,"[Book1]Sheet1")	s:[Book1]Sheet1!R2C3	excel: measured in Excel 16.0.20326 by bench/office_check.py; no quotes when book and sheet names are plain
+790	ADDRESS(2,3,1,FALSE,"EXCEL SHEET")	s:'EXCEL SHEET'!R2C3	formulas
+791	ADDRESS(5,28,4)	s:AB5	formulas
+792	SUM(FILTER(Data!A2:A11,Data!D2:D11="East"))	n:45.0	formulas
+793	ROWS(FILTER(Data!A2:A11,Data!A2:A11>20))	n:4.0	doc: by definition: 30, 40, 50, 100
+794	FILTER(Data!A2:A11,Data!A2:A11>1000,"none")	s:none	formulas
+795	INDEX(FILTER(Data!B2:B11,Data!E2:E11>7),2)	s:apple	formulas
+796	INDEX(SORT(Data!A2:A11),1)	n:-3.0	formulas
+797	INDEX(SORT(Data!A2:A11,1,-1),2)	n:50.0	formulas
+798	INDEX(SORT(Data!B2:B11),2)	s:apple	formulas
+799	INDEX(SORT(Data!A2:E11,5,-1),1,2)	s:kiwi	formulas
+800	INDEX(SORTBY(Data!B2:B11,Data!E2:E11,1),1)	s:grape	formulas
+801	INDEX(SORTBY(Data!B2:B11,Data!D2:D11,1,Data!A2:A11,-1),2)	s:apple	formulas
+802	ROWS(UNIQUE(Data!D2:D11))	n:4.0	doc: by definition: East, West, North, South
+803	ROWS(UNIQUE(Data!B2:B11))	n:8.0	doc: by definition: apple and banana repeat (case-insensitive)
+804	INDEX(UNIQUE(Data!D2:D11),3)	s:North	formulas
+805	ROWS(UNIQUE(Data!D2:D11,FALSE,TRUE))	n:1.0	doc: by definition: only South occurs once
+806	SUM(TAKE(Data!A2:A11,3))	n:60.0	formulas
+807	SUM(TAKE(Data!A2:A11,-2))	n:100.0	formulas
+808	SUM(DROP(Data!A2:A11,8))	n:100.0	formulas
+809	SUM(DROP(Data!A2:E11,9,4))	n:10.0	formulas
+810	ROWS(VSTACK(Data!A2:A4,Data!A5:A6))	n:5.0	doc: by definition
+811	COLUMNS(HSTACK(Data!A2:B4,Data!E2:E4))	n:3.0	doc: by definition
+812	SUM(VSTACK({1,2},{3,4}))	n:10.0	formulas
+813	ROWS(TOCOL(Data!A2:B4))	n:6.0	doc: by definition
+814	COLUMNS(TOROW(Data!F2:F11,1))	n:8.0	doc: by definition: 10 cells, 2 blank ignored
+815	INDEX(TOCOL({1,2;3,4},0,TRUE),2)	n:3.0	formulas
+816	SUM(CHOOSECOLS(Data!A2:E11,1,5))	n:309.5	formulas
+817	SUM(CHOOSEROWS(Data!A2:A11,1,-1))	n:110.0	formulas
+818	INDEX(CHOOSECOLS(Data!A2:E4,-1),2)	n:7.0	formulas
+819	PMT(0.08/12,10,10000)	n:-1037.0320893591636	formulas
+820	PMT(0.08/12,10,10000,0,1)	n:-1030.1643271779772	formulas
+821	PMT(0.06/12,18*12,0,50000)	n:-129.0811608679954	formulas
+822	PMT(0,12,1200)	n:-100.0	formulas
+823	IPMT(0.1/12,1,3*12,8000)	n:-66.66666666666667	formulas
+824	IPMT(0.1,3,3,8000)	n:-292.4471299093657	formulas
+825	IPMT(0.1/12,1,36,8000,0,1)	n:0.0	formulas
+826	PPMT(0.1/12,1,2*12,2000)	n:-75.62318600836664	formulas
+827	PPMT(0.08,10,10,200000)	n:-27598.053462421358	formulas
+828	PV(0.08/12,12*20,500)	n:-59777.14585118777	formulas+pycel
+829	PV(0.05,10,-100,-1000,1)	n:1424.695421105165	formulas+pycel
+830	FV(0.06/12,10,-200,-500,1)	n:2581.4033740601367	formulas
+831	FV(0.12/12,12,-1000)	n:12682.503013196976	formulas
+832	FV(0.11/12,35,-2000,,1)	n:82846.2463719006	formulas
+833	FV(0,10,-100)	n:1000.0	formulas
+834	NPER(0.12/12,-100,-1000,10000,1)	n:59.67386567429457	formulas
+835	NPER(0.12/12,-100,-1000,10000)	n:60.08212285376166	formulas
+836	NPER(0.12/12,-100,-1000)	n:-9.578594039813161	formulas
+837	RATE(4*12,-200,8000)	n:0.00770147248823337	formulas
+838	RATE(4*12,-200,8000)*12	n:0.09241766985880044	formulas
+839	RATE(10,-100,1000)	n:0.0	doc: the exact rate is 0 (10 payments of 100 repay 1000)
+840	NPV(0.1,-10000,3000,4200,6800)	n:1188.4434123352216	formulas+pycel
+841	NPV(0.08,8000,9200,10000,12000,14500)-40000	n:1922.061554932363	formulas+pycel
+842	NPV(0.1,Data!E2:E6)	n:18.645832686540285	formulas+pycel
+843	XNPV(0.09,{-10000,2750,4250,3250,2750},{39448,39508,39751,39859,39904})	n:2086.647602031535	formulas
+844	IRR({-70000,12000,15000,18000,21000})	n:-0.021244848273410888	formulas
+845	IRR({-70000,12000,15000,18000,21000,26000})	n:0.08663094803653171	formulas
+846	IRR({-70000,12000,15000},-0.1)	n:-0.44350694133474056	formulas
+847	IRR({100,200})	e:#NUM!	formulas
+848	XIRR({-10000,2750,4250,3250,2750},{39448,39508,39751,39859,39904},0.1)	n:0.37336253350955556	formulas
+849	MIRR({-120000,39000,30000,21000,37000,46000},0.1,0.12)	n:0.1260941303659051	formulas
+850	MIRR({-120000,39000,30000,21000},0.1,0.12)	n:-0.048044655249980917	formulas
+851	SLN(30000,7500,10)	n:2250.0	formulas
+852	SYD(30000,7500,10,1)	n:4090.909090909091	formulas
+853	SYD(30000,7500,10,10)	n:409.09090909090907	formulas
+854	DDB(2400,300,10*365,1)	n:1.3150684931506476	formulas
+855	DDB(2400,300,10*12,1,2)	n:40.0	formulas
+856	DDB(2400,300,10,1,2)	n:480.0	formulas
+857	DDB(2400,300,10,2,1.5)	n:306.0000000000002	formulas
+858	DDB(2400,300,10,10)	n:22.122547200000156	formulas
+859	DB(1000000,100000,6,1,7)	n:186083.33333333334	formulas
+860	DB(1000000,100000,6,2,7)	n:259639.41666666666	formulas
+861	DB(1000000,100000,6,7,7)	n:15845.098473848073	formulas
+862	DB(1000000,100000,6,3)	n:147939.759	formulas
+863	VDB(2400,300,10*365,0,1)	n:1.3150684931506849	formulas
+864	VDB(2400,300,10*12,0,1)	n:40.0	formulas
+865	VDB(2400,300,10,0,0.875,1.5)	n:315.0	formulas
+866	VDB(2400,300,10,6,10)	n:329.1456	doc: by hand: book value after 6 years of double-declining is 629.1456; years 7-10 depreciate to salvage 300
+867	VDB(2400,300,10,0,10,2,TRUE)	n:2100.0	formulas
+868	EFFECT(0.0525,4)	n:0.05354266737075819	formulas
+869	NOMINAL(0.053543,4)	n:0.052500319868356016	formulas
+870	CUMIPMT(0.09/12,30*12,125000,13,24,0)	n:-11135.232130750845	formulas
+871	CUMIPMT(0.09/12,30*12,125000,1,1,0)	n:-937.5	formulas
+872	CUMPRINC(0.09/12,30*12,125000,13,24,0)	n:-934.1071234208782	formulas
+873	CUMPRINC(0.09/12,30*12,125000,1,1,0)	n:-68.27827118097684	formulas
+874	PDURATION(0.025,2000,2200)	n:3.859866162622648	formulas
+875	RRI(96,10000,11000)	n:0.0009933073762913303	formulas
+876	ISPMT(0.1/12,1,3*12,8000000)	n:-64814.81481481482	formulas
+877	DOLLARDE(1.02,16)	n:1.125	formulas
+878	DOLLARDE(1.1,32)	n:1.3125000000000002	formulas
+879	DOLLARFR(1.125,16)	n:1.02	formulas
+880	DOLLARFR(1.125,32)	n:1.04	formulas
+881	SUM(1/0,1)	e:#DIV/0!	formulas+pycel
+882	AVERAGE(Data!A2:A11)+#REF!	e:#REF!	formulas+pycel
+883	VLOOKUP(1,1,1)	e:#N/A	excel: measured in Excel 16.0.20326 by bench/office_check.py; a single number is not a table
+884	IF(#N/A,1,2)	e:#N/A	formulas+pycel
+885	LEFT(#DIV/0!,1)	e:#DIV/0!	formulas+pycel
+886	1+"x"	e:#VALUE!	formulas+pycel
+887	SQRT(-1)	e:#NUM!	formulas+pycel
+888	LN(-1)	e:#NUM!	formulas+pycel
+889	LOG(1,1)	e:#DIV/0!	doc: log base 1 divides by LN(1)=0
+890	ASIN(2)	e:#NUM!	formulas+pycel
+891	FACT(171)	e:#NUM!	doc: 171! exceeds the largest double
+892	POWER(-1,0.5)	e:#NUM!	doc: agrees with formulas
+893	MATCH(1,{2,3},0)	e:#N/A	formulas+pycel
+894	CHOOSE(0,1,2)	e:#VALUE!	formulas+pycel
+895	INDEX({1,2},3)	e:#REF!	formulas+pycel
+896	TEXT(1,1)	s:1	formulas+pycel
+897	REPT("a",-1)	e:#VALUE!	doc: REPT doc: negative count is #VALUE!
+898	DATE(2024,1,1)/0	e:#DIV/0!	formulas+pycel
+899	NOTAFUNCTION(1)	e:#NAME?	formulas
+900	SUM(Data!A2:A11)/COUNT(Data!F5)	e:#DIV/0!	formulas+pycel
+901	COUNTIF(Data!A2:A11,"<"&AVERAGE(Data!A2:A11))	n:6.0	formulas+pycel
+902	SUMPRODUCT(--(Data!B2:B11="apple"))	n:2.0	doc: by definition
+903	SUMPRODUCT((Data!A2:A11>10)*(Data!E2:E11<8))	n:3.0	doc: agrees with formulas
+904	MAX(IF(Data!D2:D11="West",Data!A2:A11))	n:100.0	formulas+pycel
+905	SUM(IF(Data!A2:A11>20,1,0))	n:4.0	formulas+pycel
+906	SUM(Data!A2:A11*Data!E2:E11)	n:1837.0	formulas+pycel
+907	AVERAGE(IF(Data!E2:E11>5,Data!A2:A11))	n:33.5	doc: agrees with formulas
+908	SUM(LEN(Data!B2:B11))	n:49.0	formulas+pycel
+909	SUM((Data!D2:D11="East")+(Data!D2:D11="West"))	n:7.0	formulas+pycel
+910	INDEX(Data!B2:B11,MATCH(MAX(Data!A2:A11),Data!A2:A11,0))	s:kiwi	formulas+pycel
+911	INDEX(Data!D2:D11,MATCH(MIN(Data!E2:E11),Data!E2:E11,0))	s:South	formulas+pycel
+912	VLOOKUP(Data!B5,Data!B2:E11,4,FALSE)*2	n:18.0	formulas+pycel
+913	ROUND(AVERAGE(Data!A2:A11),2)	n:25.45	formulas+pycel
+914	TEXT(SUM(Data!A2:A11),"#,##0.00")	s:254.50	formulas+pycel
+915	CONCAT(LEFT(Data!B2:B4,1))	s:abc	formulas+pycel
+916	UPPER(LEFT(Data!B2,1))&MID(Data!B2,2,100)	s:Apple	formulas+pycel
+917	DATEDIF(MIN(Data!C2:C11),MAX(Data!C2:C11),"d")	n:373.0	doc: by definition: 2023-12-25 to 2025-01-01; unit is case-insensitive
+918	SUMPRODUCT((MONTH(Data!C2:C11)=1)*Data!A2:A11)	n:7.0	doc: agrees with formulas: 2024-01-15 (10) and 2025-01-01 (-3)
+919	COUNT(UNIQUE(Data!E2:E11))	n:10.0	formulas
+920	ISFORMULA(Cases!B2)	b:TRUE	formulas
+921	ISFORMULA(Data!A2)	b:FALSE	formulas
+922	LENB("abc")	n:3.0	formulas
+923	LEFTB("abcdef",2)	s:ab	formulas
+924	RIGHTB("abcdef",3)	s:def	formulas
+925	MIDB("abcdef",2,3)	s:bcd	formulas
+926	LET(x,2,x*3)	n:6.0	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+927	LET(x,Data!A2,y,Data!A3,x+y)	n:30.0	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+928	LET(total,SUM(Data!A2:A11),n,COUNT(Data!A2:A11),total/n)	n:25.45	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+929	LET(s,SEQUENCE(4),SUM(s*s))	n:30.0	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+930	LET(a,"ab",b,UPPER(a),b&a)	s:ABab	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+931	LET(x,5,LET(y,x+1,x*y))	n:30.0	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+932	LET(x,10,IF(x>5,"big","small"))	s:big	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+933	LET(r,FILTER(Data!A2:A11,Data!A2:A11>20),ROWS(r))	n:4.0	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+934	LET(rate,0.05/12,n,360,PMT(rate,n,-250000))	n:1342.0540575303494	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
+935	LET(x,Data!A2:A11,MAX(x)-MIN(x))	n:103.0	doc: LET (Microsoft LET function doc): names bound in order, value worked out by hand; neither engine implements LET
