@@ -55,12 +55,10 @@ npx tinyoffice convert report.docx report.pdf
 `npx` fetches the WebAssembly package from npm (Node 18 or newer); `npm install -g tinyoffice`
 installs it for good.
 
-Or build the native binary (Rust 1.80 or newer; not on crates.io yet):
+Or the native binary, built on your machine from crates.io (Rust 1.80 or newer):
 
 ```sh
-git clone https://github.com/OuterSpacee/tinyoffice
-cd tinyoffice
-cargo build --release          # target/release/tinyoffice
+cargo install tinyoffice
 ```
 
 A first session:
