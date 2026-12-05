@@ -208,3 +208,22 @@ Text[^1].
     assert!(part("notes.docx", "word/footnotes.xml").is_some());
     assert!(part("notes.docx", "word/endnotes.xml").is_none());
 }
+
+/// A formula nested too deeply is refused where it is typed, with the place
+/// and a fix; the file it would go into is not written.
+#[test]
+fn formulas_nested_too_deeply_are_refused() {
+    let m = Mem::default();
+    m.put("m.json", r#"{"sheets":[{"name":"S","rows":[[1]]}]}"#);
+    assert_eq!(m.run(&["convert", "m.json", "m.xlsx"]).0, 0);
+    let deep = format!("={}1{}", "(".repeat(100_000), ")".repeat(100_000));
+    assert_eq!(m.run(&["eval", &deep]).0, 1);
+    let cell = format!("S!B1={deep}");
+    assert_eq!(m.run(&["set", "m.xlsx", &cell, "-o", "n.xlsx"]).0, 1);
+    assert!(!m.exists("n.xlsx"));
+    let a = format!("{}1{}", "(".repeat(257), ")".repeat(257));
+    let code = run(&m, &["eval".to_string(), format!("={a}")]);
+    let err = std::mem::take(&mut *m.err.borrow_mut());
+    assert_eq!(code, 1);
+    assert!(err.contains("parentheses nested more than 256 levels deep (Excel's limit) at character 257"), "{err}");
+}

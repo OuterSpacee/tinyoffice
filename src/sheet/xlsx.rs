@@ -580,29 +580,27 @@ fn returns_array(e: &Expr) -> bool {
     }
 }
 
+/// Goes through the tree once, bottom-up, with a stack of its own: chains
+/// of operators and signs can be thousands long.
 fn needs_array(e: &Expr) -> bool {
-    fn multi(e: &Expr) -> bool {
+    use formula::BinOp;
+    // For each node: (it gives several values, something in it needs the flag).
+    fn node(e: &Expr, kids: &[(bool, bool)]) -> (bool, bool) {
+        let any_needs = kids.iter().any(|k| k.1);
         match e {
-            Expr::Ref(r) => r.kind != formula::RefKind::Cell,
-            Expr::Bin(formula::BinOp::Range, ..) => true,
-            Expr::Array(_) => true,
-            Expr::Func(n, _) => matches!(n.as_str(), "FILTER" | "SORT" | "SORTBY" | "UNIQUE" | "SEQUENCE" | "TRANSPOSE" | "MMULT" | "ROW" | "COLUMN"),
-            Expr::Bin(_, a, b) => multi(a) || multi(b),
-            Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => multi(x),
-            _ => false,
-        }
-    }
-    fn walk(e: &Expr) -> bool {
-        match e {
-            Expr::Bin(op, a, b) => {
-                let is_ref_op = matches!(op, formula::BinOp::Range | formula::BinOp::Union | formula::BinOp::Isect);
-                (!is_ref_op && (multi(a) || multi(b))) || walk(a) || walk(b)
+            Expr::Ref(r) => (r.kind != formula::RefKind::Cell, false),
+            Expr::Array(_) => (true, false),
+            Expr::Bin(op, ..) => {
+                let multi = kids.iter().any(|k| k.0);
+                let is_ref_op = matches!(op, BinOp::Range | BinOp::Union | BinOp::Isect);
+                (*op == BinOp::Range || multi, (!is_ref_op && multi) || any_needs)
             }
-            Expr::Neg(x) | Expr::Pct(x) => multi(x) || walk(x),
-            Expr::Pos(x) => walk(x),
-            Expr::Func(n, args) => {
+            Expr::Neg(_) | Expr::Pct(_) => (kids[0].0, kids[0].0 || any_needs),
+            Expr::Pos(_) => (kids[0].0, any_needs),
+            Expr::Func(n, _) => {
+                let multi = matches!(n.as_str(), "FILTER" | "SORT" | "SORTBY" | "UNIQUE" | "SEQUENCE" | "TRANSPOSE" | "MMULT" | "ROW" | "COLUMN");
                 if n == "SUMPRODUCT" {
-                    return false;
+                    return (multi, false);
                 }
                 // A range where the function takes one value: LEN(A1:A9),
                 // IF(A1:A9, ...), VLOOKUP(A1:A9, ...). Current Excel stores
@@ -610,12 +608,34 @@ fn needs_array(e: &Expr) -> bool {
                 // cell of the range instead (SUM(LEN(A1:A9)) is #VALUE!).
                 let scalar_fn = matches!(formula::functions::lookup(n), Some(formula::functions::Def { imp: formula::functions::Imp::S(_), .. }));
                 let first_is_value = matches!(n.as_str(), "IF" | "IFERROR" | "IFNA" | "VLOOKUP" | "HLOOKUP" | "MATCH" | "XLOOKUP" | "XMATCH");
-                (scalar_fn && args.iter().any(multi)) || (first_is_value && args.first().is_some_and(multi)) || args.iter().any(walk)
+                (multi, (scalar_fn && kids.iter().any(|k| k.0)) || (first_is_value && kids.first().is_some_and(|k| k.0)) || any_needs)
             }
-            _ => false,
+            _ => (false, false),
         }
     }
-    walk(e)
+    fn kids(e: &Expr) -> Vec<&Expr> {
+        match e {
+            Expr::Bin(_, a, b) => vec![a, b],
+            Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => vec![x],
+            Expr::Func(_, args) => args.iter().collect(),
+            _ => Vec::new(),
+        }
+    }
+    let mut stack = vec![(e, false)];
+    let mut done: Vec<(bool, bool)> = Vec::new();
+    while let Some((e, ready)) = stack.pop() {
+        let k = kids(e);
+        if ready {
+            let at = done.len() - k.len();
+            let r = node(e, &done[at..]);
+            done.truncate(at);
+            done.push(r);
+        } else {
+            stack.push((e, true));
+            stack.extend(k.into_iter().rev().map(|x| (x, false)));
+        }
+    }
+    done.pop().is_some_and(|r| r.1)
 }
 
 /// Shared-string table being written.

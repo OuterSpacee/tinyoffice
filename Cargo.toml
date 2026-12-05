@@ -1,6 +1,6 @@
 [package]
 name = "tinyoffice"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "Apache-2.0"
 description = "Tiny headless office-document engine for agents: docx, xlsx, pptx read/create/edit/render plus a spreadsheet formula engine"

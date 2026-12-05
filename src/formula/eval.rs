@@ -113,18 +113,20 @@ pub struct Binding {
 
 /// Nested LAMBDA calls allowed before a call gives `#NUM!` (Excel: "too many
 /// recursive calls"). Excel does not document its own limit. WebAssembly
-/// allows fewer: see [`MAX_NESTING`].
+/// allows fewer: see [`MAX_EVAL_NESTING`].
 pub const MAX_LAMBDA_DEPTH: u32 = if cfg!(target_arch = "wasm32") { 128 } else { 1024 };
 
-/// Nested evaluations (operators, function calls and LAMBDA calls in
-/// progress) at which a LAMBDA call gives `#NUM!`, so that a deep body
-/// stops before a simple one would. Only WebAssembly needs it: there the
-/// call frames live on the JavaScript engine's stack (984 KB by default in
-/// Node.js), which the stack budget below cannot see. One level of nesting
-/// measured up to 0.54 KB of that stack in Node.js, so 400 levels use about
-/// a quarter of it. Natively there is no such limit: the stack budget is
-/// the guard.
-pub const MAX_NESTING: Option<u32> = if cfg!(target_arch = "wasm32") { Some(400) } else { None };
+/// Nested evaluations in progress at which a LAMBDA call or the use of a
+/// defined name gives `#NUM!`. It is checked only there, never inside one
+/// formula: a formula within Excel's limits is always calculated (its
+/// operators and signs take no evaluations of their own, and its functions
+/// nest at most 65 deep), while LAMBDA recursion and names that use names
+/// stop here. Only WebAssembly needs it: there the call frames live on the
+/// JavaScript engine's stack (984 KB by default in Node.js), which the stack
+/// budget below cannot see. One level measured up to 0.54 KB of that stack
+/// in Node.js, so 400 levels use about a quarter of it. Natively there is
+/// no such limit: the stack budget is the guard.
+pub const MAX_EVAL_NESTING: Option<u32> = if cfg!(target_arch = "wasm32") { Some(400) } else { None };
 
 /// Stack that nested LAMBDA calls may use, counted from where the
 /// calculation started. A call beyond it gives `#NUM!` instead of
@@ -764,19 +766,67 @@ impl<'a> Ctx<'a> {
                 let f = self.eval(callee);
                 self.call_value(f, args).unwrap_or_else(V::Err)
             }
-            Expr::Neg(x) => {
-                let v = self.eval(x);
-                let v = self.deref(v);
-                self.map1(v, &|v| to_num(v).map(|n| V::Num(-n)))
-            }
-            Expr::Pos(x) => self.eval(x),
-            Expr::Pct(x) => {
-                let v = self.eval(x);
-                let v = self.deref(v);
-                self.map1(v, &|v| to_num(v).map(|n| V::Num(n / 100.0)))
-            }
-            Expr::Bin(op, a, b) => self.binary(*op, a, b),
+            Expr::Bin(..) | Expr::Neg(_) | Expr::Pos(_) | Expr::Pct(_) => self.eval_ops(e),
         }
+    }
+
+    /// Operators and signs, worked through with a stack of their own: a
+    /// chain such as A1+A2+...+A4096, 1,024 signs in a row or 256 levels of
+    /// parentheses use no more of the call stack than one operator. The
+    /// other nodes are calculated by `eval`, left to right as before.
+    fn eval_ops(&mut self, e: &Expr) -> V {
+        enum Job<'a> {
+            Visit(&'a Expr),
+            /// The left side of a binary operator is done.
+            Left(BinOp),
+            Bin(BinOp),
+            Neg,
+            Pct,
+        }
+        let mut jobs = vec![Job::Visit(e)];
+        let mut vals: Vec<V> = Vec::new();
+        let pop = |vals: &mut Vec<V>| vals.pop().unwrap_or(V::Err(XlError::Value));
+        while let Some(job) = jobs.pop() {
+            match job {
+                Job::Visit(Expr::Bin(op, a, b)) => jobs.extend([Job::Bin(*op), Job::Visit(b), Job::Left(*op), Job::Visit(a)]),
+                Job::Visit(Expr::Neg(x)) => jobs.extend([Job::Neg, Job::Visit(x)]),
+                Job::Visit(Expr::Pos(x)) => jobs.push(Job::Visit(x)),
+                Job::Visit(Expr::Pct(x)) => jobs.extend([Job::Pct, Job::Visit(x)]),
+                Job::Visit(x) => {
+                    let v = self.eval(x);
+                    vals.push(v);
+                }
+                Job::Left(op) => {
+                    if !matches!(op, BinOp::Range | BinOp::Union | BinOp::Isect) {
+                        let v = pop(&mut vals);
+                        let v = self.deref(v);
+                        vals.push(v);
+                    }
+                }
+                Job::Bin(op) => {
+                    let vb = pop(&mut vals);
+                    let va = pop(&mut vals);
+                    let v = self.binary(op, va, vb);
+                    vals.push(v);
+                }
+                Job::Neg | Job::Pct => {
+                    let v = pop(&mut vals);
+                    let v = self.deref(v);
+                    let v = if matches!(job, Job::Neg) {
+                        self.map1(v, &|v| to_num(v).map(|n| V::Num(-n)))
+                    } else {
+                        self.map1(v, &|v| to_num(v).map(|n| V::Num(n / 100.0)))
+                    };
+                    vals.push(v);
+                }
+            }
+        }
+        pop(&mut vals)
+    }
+
+    /// More stack used since the calculation started than the budget allows.
+    fn out_of_stack(&self) -> bool {
+        self.stack_base.abs_diff(stack_pos()) > STACK_BUDGET.load(AtomicOrdering::Relaxed)
     }
 
     /// The LET name or LAMBDA parameter `n` in scope, innermost first.
@@ -794,6 +844,11 @@ impl<'a> Ctx<'a> {
             Ok(Some(a)) => {
                 if self.name_depth > 32 {
                     return V::Err(XlError::Ref);
+                }
+                // Names whose formulas use names, each nested up to the
+                // formula limit, can still go deep.
+                if MAX_EVAL_NESTING.is_some_and(|m| self.eval_depth >= m) || self.out_of_stack() {
+                    return V::Err(XlError::Num);
                 }
                 // A defined name sees no LET names or parameters of the
                 // formula that uses it.
@@ -883,10 +938,7 @@ impl<'a> Ctx<'a> {
         if args.len() != lam.params.len() {
             return Err(XlError::Value);
         }
-        if self.lambda_depth >= MAX_LAMBDA_DEPTH
-            || MAX_NESTING.is_some_and(|m| self.eval_depth >= m)
-            || self.stack_base.abs_diff(stack_pos()) > STACK_BUDGET.load(AtomicOrdering::Relaxed)
-        {
+        if self.lambda_depth >= MAX_LAMBDA_DEPTH || MAX_EVAL_NESTING.is_some_and(|m| self.eval_depth >= m) || self.out_of_stack() {
             return Err(XlError::Num);
         }
         let mut scope = lam.scope.clone();
@@ -934,14 +986,13 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    fn binary(&mut self, op: BinOp, a: &Expr, b: &Expr) -> V {
+    /// `va op vb`, both sides calculated; for operators on values, `va`
+    /// has been dereferenced already.
+    fn binary(&mut self, op: BinOp, va: V, vb: V) -> V {
         match op {
-            BinOp::Range | BinOp::Union | BinOp::Isect => return self.ref_op(op, a, b),
+            BinOp::Range | BinOp::Union | BinOp::Isect => return Self::ref_op(op, va, vb),
             _ => {}
         }
-        let va = self.eval(a);
-        let va = self.deref(va);
-        let vb = self.eval(b);
         let vb = self.deref(vb);
         let f: &dyn Fn(&V, &V) -> R = match op {
             BinOp::Add => &|x, y| arith(x, y, |p, q| Ok(p + q)),
@@ -965,9 +1016,8 @@ impl<'a> Ctx<'a> {
         self.map2(va, vb, f)
     }
 
-    fn ref_op(&mut self, op: BinOp, a: &Expr, b: &Expr) -> V {
-        let va = self.eval(a);
-        let vb = self.eval(b);
+    /// `:`, union and intersection of two calculated references.
+    fn ref_op(op: BinOp, va: V, vb: V) -> V {
         let areas = |v: &V| -> Option<Vec<Area>> {
             match v {
                 V::Ref(a) => Some(vec![*a]),

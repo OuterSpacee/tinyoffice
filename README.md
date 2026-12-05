@@ -10,10 +10,10 @@ Every image above is a page that tinyoffice rendered from the files in [examples
 
 | Measured on one Windows 11 machine ([bench/results.md](bench/results.md)) | tinyoffice | Python libraries |
 |---|---|---|
-| Size on disk | 1.54 MiB binary (WebAssembly: 1.43 MiB, 0.54 MiB gzipped) | 32.6 MiB for openpyxl, python-docx, python-pptx and their dependencies (lxml, Pillow, XlsxWriter) |
-| Recalculate a workbook with 8,006 formulas | **83 ms** (whole process) | pycel 10.0 s, formulas 17.2 s (in-process) |
-| Read a 50,000-row `.xlsx` | **0.62 s** (to CSV) | openpyxl 1.00 s (read-only mode) |
-| `.docx` to plain text | 30 ms | python-docx 31 ms |
+| Size on disk | 1.55 MiB binary (WebAssembly: 1.44 MiB, 0.54 MiB gzipped) | 32.6 MiB for openpyxl, python-docx, python-pptx and their dependencies (lxml, Pillow, XlsxWriter) |
+| Recalculate a workbook with 8,006 formulas | **83 ms** (whole process) | pycel 8.5 s, formulas 16.0 s (in-process) |
+| Read a 50,000-row `.xlsx` | **0.59 s** (to CSV) | openpyxl 0.85 s (read-only mode) |
+| `.docx` to plain text | 32 ms | python-docx 28 ms |
 | Render to PDF / PNG / SVG | yes | not in these packages |
 | Formula results agree with an independent engine | 856 of 917 corpus formulas; the other 61, and 14 formulas neither engine supports (`LET`, `ISOMITTED`), checked against Microsoft's documentation or against Excel itself | |
 
@@ -31,7 +31,7 @@ Every image above is a page that tinyoffice rendered from the files in [examples
 | 60-section report (18 pages) | **56 ms** | Word: 3.3 s | 1.9 s |
 | Workbook with 8,006 formulas | **164 ms** | Excel: 1.7 s | 1.5 s |
 | 20-slide deck | **21 ms** | PowerPoint: 1.0 s | 1.2 s |
-| Size on disk | 1,612,288 bytes, 1 file | not measured | 733,873,922 bytes, 13,805 files |
+| Size on disk | 1,622,528 bytes, 1 file | not measured | 733,873,922 bytes, 13,805 files |
 
 tinyoffice and LibreOffice are timed as whole processes, one start per file. Office is timed inside its automation script: starting the application, opening the file and exporting, without the time to start the script. Office's times moved between runs of the script (Word 3.3 to 4.8 s, Excel 1.7 to 2.2 s, PowerPoint 1.0 to 1.4 s); the table has the run that is in `bench/office.md`. tinyoffice's times are from that run too; in the LibreOffice run they were 54, 163 and 20 ms.
 
@@ -153,7 +153,7 @@ tinyoffice.run(['chart', 'data.csv', 'chart.svg', '--title', 'Sales'], { files }
 fs.writeFileSync('chart.svg', files['chart.svg']);
 ```
 
-The package is the WebAssembly build (1.43 MiB, no native code, no install scripts) plus a small JavaScript wrapper.
+The package is the WebAssembly build (1.44 MiB, no native code, no install scripts) plus a small JavaScript wrapper.
 
 ## Where it runs
 
@@ -172,7 +172,7 @@ Characters outside Latin-1 are drawn with system fonts found in the usual font f
 - **Office compatibility.** Written files are checked with independent readers (openpyxl, python-docx, python-pptx, pypdf, PyMuPDF) and opened in Microsoft Word, Excel and PowerPoint 2021 ([bench/office.md](bench/office.md)) and in LibreOffice 26.8 ([bench/libreoffice.md](bench/libreoffice.md)). That is one version of each on one Windows machine: Office 365, Office for Mac, Google Docs and Apple's programs were not tried. Excel 2021 has no dynamic arrays, so formulas that spill or use newer functions (`SEQUENCE`, `UNIQUE`, `SORTBY`, `XLOOKUP`, `LET`, `LAMBDA` and others) could not be compared with Excel; 67 of the 96 such formulas in the corpus give the same value in LibreOffice, and the other 29 (25 of them `LAMBDA` formulas, which LibreOffice does not calculate either) are checked against Microsoft's documentation only. How Excel stores `LAMBDA` formulas in a file (`_xlfn.`, `_xlpm.`) follows Microsoft's file format; an Excel with `LAMBDA` was not available to compare with. LibreOffice does not read a reference to a whole spilled range (`H2#`) and shows `#NAME?` for it. A formula whose spill is blocked is saved with the value `#VALUE!` instead of `#SPILL!`, because older Excel treats a stored `#SPILL!` as a damaged file; it shows `#SPILL!` again when recalculated.
 - **Rendering.** For the example documents, text lines land within 1 pt of where Word puts them and pages break at the same lines. That was measured for Arial text, lists, tables, a picture and footnotes; other fonts are drawn with the nearest available one, and charts, slides and sheets follow tinyoffice's own drawing, not a pixel match of Office's.
 - **Layout.** No hyphenation, no right-to-left or complex-script shaping (Arabic, Hebrew, Indic), no floating text boxes or wrap-around images, no column sections. Bar tab stops are ignored.
-- **Spreadsheets.** No `LINEST`/`TREND`, distribution functions beyond normal, exponential, Poisson and binomial, or pivot tables. A `LAMBDA` takes exactly as many arguments as it has parameters (leave one empty, `f(1,)`, for `ISOMITTED`); recursion stops with `#NUM!` (Microsoft documents the error but not the limit) at 1024 nested calls in the native binary, and at 128 in the npm package, sooner when the body nests deeply, because WebAssembly runs on the JavaScript engine's stack (if that stack runs out anyway, the call fails with an error and the next call works). No iterative calculation: circular cells show 0. Conditional formats are kept but not rendered.
+- **Spreadsheets.** No `LINEST`/`TREND`, distribution functions beyond normal, exponential, Poisson and binomial, or pivot tables. A `LAMBDA` takes exactly as many arguments as it has parameters (leave one empty, `f(1,)`, for `ISOMITTED`); recursion stops with `#NUM!` (Microsoft documents the error but not the limit) at 1024 nested calls in the native binary, and at 128 in the npm package, sooner when the body nests deeply, because WebAssembly runs on the JavaScript engine's stack (if that stack runs out anyway, the call fails with an error and the next call works). Formulas have Excel's own limits, as measured in Excel 2021: 65 nested functions, 256 nested parentheses and 1,024 `+`/`-` signs in a row, while `%` signs and chains such as `A1+A2+...` are limited only by the formula's length; a formula beyond them is refused when entered, and from a file it is kept as written and shows `#NAME?`. No iterative calculation: circular cells show 0. Conditional formats are kept but not rendered.
 - **PowerPoint.** A slide added to an existing deck has a title and bullet text; for pictures, tables or charts build the deck from Markdown or JSON. No animations, transitions, SmartArt rendering or embedded video. Table styles defined in the file are drawn; of the built-in styles that are not, the "Medium Style 2" family (PowerPoint's default) is drawn as such and others are drawn like it.
 
 ## Docs
@@ -195,16 +195,16 @@ Measured by [bench/bench.py](bench/bench.py) on one Windows 11 x64 machine (Inte
 
 | Task | Native | Node + WebAssembly |
 |---|--:|--:|
-| Start-up (`tinyoffice spec`) | 8.5 ms | 56 ms |
-| Markdown → DOCX (60-section report) | 22 ms | |
-| DOCX → PDF (same report, 18 pages) | 62 ms | 151 ms |
-| DOCX → Markdown | 35 ms | |
-| DOCX → PNG (page 1, 96 dpi) | 156 ms | |
-| XLSX recalculation (2,000 rows, 8,006 formulas) | 83 ms | 189 ms |
-| XLSX → PDF (2,000 rows) | 165 ms | |
-| CSV → XLSX (50,000 rows) | 641 ms | |
-| Markdown → PPTX (20 slides) | 19 ms | |
-| PPTX → PDF (20 slides) | 21 ms | |
+| Start-up (`tinyoffice spec`) | 5.8 ms | 52 ms |
+| Markdown → DOCX (60-section report) | 18 ms | |
+| DOCX → PDF (same report, 18 pages) | 53 ms | 136 ms |
+| DOCX → Markdown | 29 ms | |
+| DOCX → PNG (page 1, 96 dpi) | 147 ms | |
+| XLSX recalculation (2,000 rows, 8,006 formulas) | 83 ms | 179 ms |
+| XLSX → PDF (2,000 rows) | 162 ms | |
+| CSV → XLSX (50,000 rows) | 621 ms | |
+| Markdown → PPTX (20 slides) | 18 ms | |
+| PPTX → PDF (20 slides) | 20 ms | |
 
 The PDF written by the WebAssembly build is byte-identical to the native one. The Python timings in the table at the top come from `python bench/bench.py --compare` on the same inputs; they are measured in-process, so Python start-up is not counted against them. tinyoffice's recalculated values for that workbook were checked against pycel.
 

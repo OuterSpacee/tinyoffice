@@ -155,7 +155,15 @@ impl BinOp {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+/// Operators and signs (`Bin`, `Neg`, `Pos`, `Pct`) can nest far deeper
+/// than anything else: Excel allows 4,096 terms in a chain such as
+/// `A1+A2+...`, 1,024 signs in a row and as many `%` as fit in a formula,
+/// on top of 256 levels of parentheses (which leave no node of their own).
+/// Everything that goes through a tree therefore handles these nodes with a
+/// stack of its own ([`map_ops`], [`walk`]), including cloning, comparing and
+/// dropping it; only functions and calls, at most [`MAX_FUNCTION_NESTING`]
+/// and [`MAX_PAREN_NESTING`] deep, are followed by recursion.
+#[derive(Debug)]
 pub enum Expr {
     Num(f64),
     Str(String),
@@ -177,6 +185,134 @@ pub enum Expr {
     Bin(BinOp, Box<Expr>, Box<Expr>),
     /// Omitted argument, as in `IF(A1,,1)`.
     Missing,
+}
+
+/// Rebuild the operators and signs of a tree bottom-up, with a stack of its
+/// own; every other node (a leaf here) becomes `leaf(node)`.
+pub fn map_ops(e: &Expr, leaf: &mut dyn FnMut(&Expr) -> Expr) -> Expr {
+    enum Job<'a> {
+        Visit(&'a Expr),
+        Bin(BinOp),
+        Neg,
+        Pos,
+        Pct,
+    }
+    let mut jobs = vec![Job::Visit(e)];
+    let mut out: Vec<Expr> = Vec::new();
+    let pop = |out: &mut Vec<Expr>| Box::new(out.pop().unwrap_or(Expr::Missing));
+    while let Some(job) = jobs.pop() {
+        match job {
+            Job::Visit(Expr::Bin(op, a, b)) => jobs.extend([Job::Bin(*op), Job::Visit(b), Job::Visit(a)]),
+            Job::Visit(Expr::Neg(x)) => jobs.extend([Job::Neg, Job::Visit(x)]),
+            Job::Visit(Expr::Pos(x)) => jobs.extend([Job::Pos, Job::Visit(x)]),
+            Job::Visit(Expr::Pct(x)) => jobs.extend([Job::Pct, Job::Visit(x)]),
+            Job::Visit(x) => out.push(leaf(x)),
+            Job::Bin(op) => {
+                let b = pop(&mut out);
+                let a = pop(&mut out);
+                out.push(Expr::Bin(op, a, b));
+            }
+            Job::Neg => {
+                let x = pop(&mut out);
+                out.push(Expr::Neg(x));
+            }
+            Job::Pos => {
+                let x = pop(&mut out);
+                out.push(Expr::Pos(x));
+            }
+            Job::Pct => {
+                let x = pop(&mut out);
+                out.push(Expr::Pct(x));
+            }
+        }
+    }
+    out.pop().unwrap_or(Expr::Missing)
+}
+
+impl Clone for Expr {
+    fn clone(&self) -> Expr {
+        match self {
+            Expr::Num(n) => Expr::Num(*n),
+            Expr::Str(s) => Expr::Str(s.clone()),
+            Expr::Bool(b) => Expr::Bool(*b),
+            Expr::Err(e) => Expr::Err(*e),
+            Expr::Array(rows) => Expr::Array(rows.clone()),
+            Expr::Ref(r) => Expr::Ref(r.clone()),
+            Expr::Name(sheet, n) => Expr::Name(sheet.clone(), n.clone()),
+            Expr::Func(n, a) => Expr::Func(n.clone(), a.clone()),
+            Expr::Call(c, a) => Expr::Call(c.clone(), a.clone()),
+            Expr::Missing => Expr::Missing,
+            Expr::Bin(..) | Expr::Neg(_) | Expr::Pos(_) | Expr::Pct(_) => map_ops(self, &mut |x| x.clone()),
+        }
+    }
+}
+
+impl PartialEq for Expr {
+    fn eq(&self, other: &Expr) -> bool {
+        let mut pairs = vec![(self, other)];
+        while let Some(pair) = pairs.pop() {
+            let same = match pair {
+                (Expr::Bin(o, a, b), Expr::Bin(p, c, d)) => {
+                    pairs.extend([(&**b, &**d), (&**a, &**c)]);
+                    o == p
+                }
+                (Expr::Neg(a), Expr::Neg(b)) | (Expr::Pos(a), Expr::Pos(b)) | (Expr::Pct(a), Expr::Pct(b)) => {
+                    pairs.push((a, b));
+                    true
+                }
+                (Expr::Num(a), Expr::Num(b)) => a == b,
+                (Expr::Str(a), Expr::Str(b)) => a == b,
+                (Expr::Bool(a), Expr::Bool(b)) => a == b,
+                (Expr::Err(a), Expr::Err(b)) => a == b,
+                (Expr::Array(a), Expr::Array(b)) => a == b,
+                (Expr::Ref(a), Expr::Ref(b)) => a == b,
+                (Expr::Name(s, a), Expr::Name(t, b)) => s == t && a == b,
+                (Expr::Func(n, a), Expr::Func(m, b)) => n == m && a == b,
+                (Expr::Call(c, a), Expr::Call(d, b)) => c == d && a == b,
+                (Expr::Missing, Expr::Missing) => true,
+                _ => false,
+            };
+            if !same {
+                return false;
+            }
+        }
+        true
+    }
+}
+
+impl Drop for Expr {
+    /// Take the tree apart with a stack of its own, not by recursion: a long
+    /// chain of operators or signs, or a formula refused for nesting too
+    /// deeply, can be far deeper than the call stack allows.
+    fn drop(&mut self) {
+        fn take(e: &mut Expr, out: &mut Vec<Expr>) {
+            let deep = |x: &Expr| !matches!(x, Expr::Num(_) | Expr::Str(_) | Expr::Bool(_) | Expr::Err(_) | Expr::Ref(_) | Expr::Name(..) | Expr::Missing);
+            let mut push = |x: &mut Expr| {
+                if deep(x) {
+                    out.push(std::mem::replace(x, Expr::Missing));
+                }
+            };
+            match e {
+                Expr::Bin(_, a, b) => {
+                    push(a);
+                    push(b);
+                }
+                Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => push(x),
+                Expr::Call(c, a) => {
+                    push(c);
+                    a.iter_mut().for_each(push);
+                }
+                Expr::Func(_, a) => a.iter_mut().for_each(push),
+                Expr::Array(rows) => rows.iter_mut().flatten().for_each(push),
+                _ => {}
+            }
+        }
+        let mut stack = Vec::new();
+        take(self, &mut stack);
+        while let Some(mut e) = stack.pop() {
+            take(&mut e, &mut stack);
+        }
+    }
 }
 
 // ------------------------------------------------------------------ lexer
@@ -206,6 +342,8 @@ enum Tk {
 struct Token {
     tk: Tk,
     space: bool,
+    /// Character position in the formula (0-based).
+    pos: usize,
 }
 
 fn is_word_char(c: char) -> bool {
@@ -217,7 +355,7 @@ fn lex(src: &str) -> Result<Vec<Token>, Error> {
     let mut out = Vec::new();
     let mut i = 0;
     let mut space = false;
-    let err = |m: &str| Error::new(format!("formula: {m} in `{src}`"));
+    let err = |m: &str| Error::new(format!("formula: {m} in `{}`", shown(src)));
     while i < chars.len() {
         let c = chars[i];
         if c.is_whitespace() {
@@ -225,6 +363,7 @@ fn lex(src: &str) -> Result<Vec<Token>, Error> {
             i += 1;
             continue;
         }
+        let at = i;
         let tk = match c {
             '"' => {
                 let mut s = String::new();
@@ -321,13 +460,13 @@ fn lex(src: &str) -> Result<Vec<Token>, Error> {
                         i += 1;
                     }
                     let w: String = chars[start..i].iter().collect();
-                    out.push(Token { tk: Tk::Word(w), space });
+                    out.push(Token { tk: Tk::Word(w), space, pos: at });
                     space = false;
                     continue;
                 }
                 let s: String = chars[start..i].iter().collect();
                 let v: f64 = cut_to_15_digits(&s).parse().map_err(|_| err("bad number"))?;
-                out.push(Token { tk: Tk::Num(v), space });
+                out.push(Token { tk: Tk::Num(v), space, pos: at });
                 space = false;
                 continue;
             }
@@ -418,10 +557,10 @@ fn lex(src: &str) -> Result<Vec<Token>, Error> {
             '[' => return Err(err("external workbook references are not supported")),
             _ => return Err(err(&format!("unexpected character '{c}'"))),
         };
-        out.push(Token { tk, space });
+        out.push(Token { tk, space, pos: at });
         space = false;
     }
-    out.push(Token { tk: Tk::End, space });
+    out.push(Token { tk: Tk::End, space, pos: chars.len() });
     Ok(out)
 }
 
@@ -500,18 +639,58 @@ struct Parser {
     toks: Vec<Token>,
     i: usize,
     src: String,
+    /// Parentheses open at this point, not counting those of functions.
+    parens: u32,
+    /// Functions open at this point.
+    functions: u32,
+}
+
+// Excel's own limits, measured in Excel 2021 (setting a cell's formula and
+// looking for the largest one it accepts). A formula within them is
+// accepted here; one beyond them is refused, as Excel refuses it.
+
+/// Functions nested in one another, at most. Microsoft documents "64 levels
+/// of nesting": 64 functions inside the outermost one.
+pub const MAX_FUNCTION_NESTING: u32 = 65;
+
+/// Parentheses nested in one another, at most: plain ones as in `((1))` or
+/// `1+(1+(...))`, and the calls of a result in a row (`f(1)(2)`). The
+/// parentheses of a function's arguments are not counted: Excel accepts 65
+/// functions with 100 parentheses inside the innermost one, and how it counts
+/// beyond that was not measured, so nothing it might accept is refused.
+pub const MAX_PAREN_NESTING: u32 = 256;
+
+/// `+` and `-` signs in a row (`----1`), at most. A sign in front of a
+/// parenthesis starts a new row: Excel accepts 256 levels of `-(-(...))`.
+/// `%` signs have no limit of their own (only the formula's length).
+pub const MAX_SIGNS: u32 = 1024;
+
+/// A formula as shown in a message: long ones are cut.
+fn shown(src: &str) -> String {
+    let n = src.chars().count();
+    if n <= 100 {
+        return src.to_string();
+    }
+    format!("{}... ({n} characters)", src.chars().take(80).collect::<String>())
 }
 
 pub fn parse(src: &str) -> Result<Expr, Error> {
     let s = src.trim();
     let s = s.strip_prefix('=').unwrap_or(s);
     let toks = lex(s)?;
-    let mut p = Parser { toks, i: 0, src: s.to_string() };
+    let mut p = Parser { toks, i: 0, src: s.to_string(), parens: 0, functions: 0 };
     let e = p.expr()?;
     if p.peek() != &Tk::End {
         return Err(p.err("unexpected token"));
     }
     Ok(e)
+}
+
+/// What [`Parser::enter`] counts.
+#[derive(Clone, Copy, PartialEq)]
+enum Level {
+    Paren,
+    Function,
 }
 
 impl Parser {
@@ -529,9 +708,52 @@ impl Parser {
         t
     }
     fn err(&self, m: &str) -> Error {
-        Error::new(format!("formula: {m} in `{}`", self.src))
+        Error::new(format!("formula: {m} in `{}`", shown(&self.src)))
     }
 
+    /// A refusal for going past one of Excel's limits at the token `back`
+    /// tokens before the current one.
+    fn too_deep(&self, back: usize, what: &str, fix: &str) -> Error {
+        let pos = self.toks[self.i - back].pos;
+        let near: String = self.src.chars().skip(pos).take(24).collect();
+        Error::new(format!("formula: {what} at character {} (`{near}`) of `{}`; Excel refuses this too. {fix}", pos + 1, shown(&self.src)))
+    }
+
+    /// One level deeper: a parenthesis, or the arguments of a function,
+    /// whose first token is `back` tokens before the current one. Refused
+    /// past Excel's limits; undone by `leave`.
+    fn enter(&mut self, level: Level, back: usize) -> Result<(), Error> {
+        if level == Level::Function {
+            self.functions += 1;
+            if self.functions > MAX_FUNCTION_NESTING {
+                return Err(self.too_deep(
+                    back,
+                    &format!("functions nested more than {MAX_FUNCTION_NESTING} levels deep (Excel's limit)"),
+                    "Move an inner part to another cell, or calculate it first with LET",
+                ));
+            }
+        } else {
+            self.parens += 1;
+            if self.parens > MAX_PAREN_NESTING {
+                return Err(self.too_deep(
+                    back,
+                    &format!("parentheses nested more than {MAX_PAREN_NESTING} levels deep (Excel's limit)"),
+                    "Remove parentheses that are not needed, or move an inner part to another cell",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn leave(&mut self, level: Level) {
+        if level == Level::Function {
+            self.functions -= 1;
+        } else {
+            self.parens -= 1;
+        }
+    }
+
+    #[inline(always)]
     fn expr(&mut self) -> Result<Expr, Error> {
         self.binary(1)
     }
@@ -554,21 +776,37 @@ impl Parser {
         }
     }
 
+    /// Binary operators by precedence, all left-associative as in Excel
+    /// (`2^3^2` is 64), with a stack of operators instead of recursion.
     fn binary(&mut self, min_prec: u8) -> Result<Expr, Error> {
-        let mut lhs = self.postfix()?;
+        fn reduce(operands: &mut Vec<Expr>, op: BinOp) {
+            let b = operands.pop().unwrap_or(Expr::Missing);
+            let a = operands.pop().unwrap_or(Expr::Missing);
+            operands.push(Expr::Bin(op, Box::new(a), Box::new(b)));
+        }
+        let mut operands = vec![self.postfix()?];
+        let mut ops: Vec<BinOp> = Vec::new();
         loop {
             let op = match self.binop() {
                 Some(op) if op.prec() >= min_prec => op,
                 _ => break,
             };
             self.next();
-            let rhs = self.binary(op.prec() + 1)?;
-            lhs = Expr::Bin(op, Box::new(lhs), Box::new(rhs));
+            while ops.last().is_some_and(|top| top.prec() >= op.prec()) {
+                let top = ops.pop().unwrap_or(op);
+                reduce(&mut operands, top);
+            }
+            ops.push(op);
+            operands.push(self.postfix()?);
         }
-        Ok(lhs)
+        while let Some(op) = ops.pop() {
+            reduce(&mut operands, op);
+        }
+        Ok(operands.pop().unwrap_or(Expr::Missing))
     }
 
-    /// unary prefix and percent postfix
+    /// Signs in front and `%` after, in loops.
+    #[inline(always)]
     fn postfix(&mut self) -> Result<Expr, Error> {
         let mut e = self.unary()?;
         while self.peek() == &Tk::Op("%") {
@@ -578,26 +816,32 @@ impl Parser {
         Ok(e)
     }
 
+    #[inline(always)]
     fn unary(&mut self) -> Result<Expr, Error> {
-        match self.peek() {
-            Tk::Op("-") => {
-                self.next();
-                let e = self.unary()?;
-                Ok(Expr::Neg(Box::new(e)))
+        let mut signs = Vec::new();
+        while let Tk::Op(op @ ("-" | "+")) = self.peek() {
+            signs.push(*op == "-");
+            self.next();
+            if signs.len() > MAX_SIGNS as usize {
+                return Err(self.too_deep(
+                    1,
+                    &format!("more than {MAX_SIGNS} `+` and `-` signs in a row (Excel's limit)"),
+                    "Remove signs that cancel out: two minus signs only turn text or TRUE/FALSE into a number",
+                ));
             }
-            Tk::Op("+") => {
-                self.next();
-                let e = self.unary()?;
-                Ok(Expr::Pos(Box::new(e)))
-            }
-            _ => self.isect(),
         }
+        let mut e = self.isect()?;
+        for neg in signs.into_iter().rev() {
+            e = if neg { Expr::Neg(Box::new(e)) } else { Expr::Pos(Box::new(e)) };
+        }
+        Ok(e)
     }
 
     fn starts_primary(&self) -> bool {
         matches!(self.peek(), Tk::Word(_) | Tk::Quoted(_) | Tk::LParen | Tk::Num(_))
     }
 
+    #[inline(always)]
     fn isect(&mut self) -> Result<Expr, Error> {
         let mut e = self.range()?;
         while self.toks[self.i].space && self.starts_primary() && is_reference_like(&e) {
@@ -607,6 +851,7 @@ impl Parser {
         Ok(e)
     }
 
+    #[inline(always)]
     fn range(&mut self) -> Result<Expr, Error> {
         let mut e = self.primary()?;
         while self.peek() == &Tk::Colon {
@@ -681,6 +926,7 @@ impl Parser {
                 if sheet.is_some() {
                     return Err(self.err("expected a reference after '!'"));
                 }
+                self.enter(Level::Paren, 1)?;
                 let mut e = self.expr()?;
                 while self.peek() == &Tk::Comma {
                     self.next();
@@ -690,87 +936,101 @@ impl Parser {
                 if self.next() != Tk::RParen {
                     return Err(self.err("expected ')'"));
                 }
+                self.leave(Level::Paren);
                 Ok(paren(e))
             }
             Tk::LBrace => self.array(),
-            Tk::Word(w) => {
-                // Cell or area.
-                if let Some((r0, c0)) = cell_coords(&w) {
-                    if self.peek() == &Tk::Colon {
-                        if let Tk::Word(w2) = self.peek_at(1).clone() {
-                            if let Some((r1, c1)) = cell_coords(&w2) {
-                                self.next();
-                                self.next();
-                                return Ok(Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Area, r0, c0, r1, c1 }));
-                            }
-                        }
-                    }
-                    if self.peek() == &Tk::Hash {
-                        self.next();
-                        let r = Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cell, r0, c0, r1: r0, c1: c0 });
-                        return Ok(Expr::Func("ANCHORARRAY".into(), vec![r]));
-                    }
-                    if self.peek() != &Tk::LParen {
-                        return Ok(Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cell, r0, c0, r1: r0, c1: c0 }));
-                    }
-                }
-                // Column range A:C.
-                if let Some(c0) = col_coord(&w) {
-                    if self.peek() == &Tk::Colon {
-                        if let Tk::Word(w2) = self.peek_at(1).clone() {
-                            if let Some(c1) = col_coord(&w2) {
-                                self.next();
-                                self.next();
-                                return Ok(cols_ref(sheet, sheet2, c0, c1));
-                            }
-                        }
-                    }
-                }
-                // Row range $1:$3.
-                if let Some(r0) = row_coord_word(&w) {
-                    if self.peek() == &Tk::Colon {
-                        let r1 = match self.peek_at(1).clone() {
-                            Tk::Num(m) => row_coord_num(m),
-                            Tk::Word(w2) => row_coord_word(&w2),
-                            _ => None,
-                        };
-                        if let Some(r1) = r1 {
-                            self.next();
-                            self.next();
-                            return Ok(rows_ref(sheet, sheet2, r0, r1));
-                        }
-                    }
-                }
-                if self.peek() == &Tk::LParen && sheet.is_none() {
-                    self.next();
-                    let name = fn_name(&w);
-                    let args = self.args()?;
-                    let mut e = Expr::Func(name, args);
-                    // The result called at once: LAMBDA(x,x*2)(5), f(1)(2).
-                    while self.peek() == &Tk::LParen && !self.toks[self.i].space {
-                        self.next();
-                        let args = self.args()?;
-                        e = Expr::Call(Box::new(e), args);
-                    }
-                    return Ok(e);
-                }
-                let up = w.to_ascii_uppercase();
-                if sheet.is_none() && (up == "TRUE" || up == "FALSE") {
-                    return Ok(Expr::Bool(up == "TRUE"));
-                }
-                // LET parameters are stored in files as `_xlpm.name`.
-                let w = match w.get(..6) {
-                    Some(p) if p.eq_ignore_ascii_case("_xlpm.") => w[6..].to_string(),
-                    _ => w,
-                };
-                Ok(Expr::Name(sheet, w))
-            }
+            Tk::Word(w) => self.word(w, sheet, sheet2),
             Tk::Quoted(_) => Err(self.err("expected '!' after sheet name")),
             Tk::End => Err(self.err("unexpected end of formula")),
             _ => Err(self.err("unexpected token")),
         }
     }
 
+    /// A word: a reference, a function call, TRUE/FALSE or a name.
+    #[inline(always)]
+    fn word(&mut self, w: String, sheet: Option<String>, sheet2: Option<String>) -> Result<Expr, Error> {
+        // Cell or area.
+        if let Some((r0, c0)) = cell_coords(&w) {
+            if self.peek() == &Tk::Colon {
+                if let Tk::Word(w2) = self.peek_at(1).clone() {
+                    if let Some((r1, c1)) = cell_coords(&w2) {
+                        self.next();
+                        self.next();
+                        return Ok(Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Area, r0, c0, r1, c1 }));
+                    }
+                }
+            }
+            if self.peek() == &Tk::Hash {
+                self.next();
+                let r = Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cell, r0, c0, r1: r0, c1: c0 });
+                return Ok(Expr::Func("ANCHORARRAY".into(), vec![r]));
+            }
+            if self.peek() != &Tk::LParen {
+                return Ok(Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cell, r0, c0, r1: r0, c1: c0 }));
+            }
+        }
+        // Column range A:C.
+        if let Some(c0) = col_coord(&w) {
+            if self.peek() == &Tk::Colon {
+                if let Tk::Word(w2) = self.peek_at(1).clone() {
+                    if let Some(c1) = col_coord(&w2) {
+                        self.next();
+                        self.next();
+                        return Ok(cols_ref(sheet, sheet2, c0, c1));
+                    }
+                }
+            }
+        }
+        // Row range $1:$3.
+        if let Some(r0) = row_coord_word(&w) {
+            if self.peek() == &Tk::Colon {
+                let r1 = match self.peek_at(1).clone() {
+                    Tk::Num(m) => row_coord_num(m),
+                    Tk::Word(w2) => row_coord_word(&w2),
+                    _ => None,
+                };
+                if let Some(r1) = r1 {
+                    self.next();
+                    self.next();
+                    return Ok(rows_ref(sheet, sheet2, r0, r1));
+                }
+            }
+        }
+        if self.peek() == &Tk::LParen && sheet.is_none() {
+            self.next();
+            let name = fn_name(&w);
+            self.enter(Level::Function, 2)?;
+            let args = self.args()?;
+            self.leave(Level::Function);
+            let mut e = Expr::Func(name, args);
+            // The result called at once: LAMBDA(x,x*2)(5), f(1)(2).
+            // Each call holds the ones before it: one level of
+            // parentheses more.
+            let mut n = 0;
+            while self.peek() == &Tk::LParen && !self.toks[self.i].space {
+                self.next();
+                self.enter(Level::Paren, 1)?;
+                n += 1;
+                let args = self.args()?;
+                e = Expr::Call(Box::new(e), args);
+            }
+            (0..n).for_each(|_| self.leave(Level::Paren));
+            return Ok(e);
+        }
+        let up = w.to_ascii_uppercase();
+        if sheet.is_none() && (up == "TRUE" || up == "FALSE") {
+            return Ok(Expr::Bool(up == "TRUE"));
+        }
+        // LET parameters are stored in files as `_xlpm.name`.
+        let w = match w.get(..6) {
+            Some(p) if p.eq_ignore_ascii_case("_xlpm.") => w[6..].to_string(),
+            _ => w,
+        };
+        Ok(Expr::Name(sheet, w))
+    }
+
+    #[inline(always)]
     fn args(&mut self) -> Result<Vec<Expr>, Error> {
         let mut args = Vec::new();
         if self.peek() == &Tk::RParen {
@@ -1003,22 +1263,26 @@ pub fn check_lambdas(e: &Expr) -> Result<(), Error> {
     err.map_or(Ok(()), Err)
 }
 
-/// Visit every node of an expression, parents first.
+/// Visit every node of an expression, parents first, left to right. Uses
+/// its own stack, not recursion.
 pub fn walk(e: &Expr, f: &mut dyn FnMut(&Expr)) {
-    f(e);
-    match e {
-        Expr::Func(_, a) => a.iter().for_each(|x| walk(x, f)),
-        Expr::Call(c, a) => {
-            walk(c, f);
-            a.iter().for_each(|x| walk(x, f));
+    let mut stack = vec![e];
+    while let Some(e) = stack.pop() {
+        f(e);
+        match e {
+            Expr::Func(_, a) => stack.extend(a.iter().rev()),
+            Expr::Call(c, a) => {
+                stack.extend(a.iter().rev());
+                stack.push(c);
+            }
+            Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => stack.push(x),
+            Expr::Bin(_, a, b) => {
+                stack.push(b);
+                stack.push(a);
+            }
+            Expr::Array(rows) => stack.extend(rows.iter().flatten().rev()),
+            _ => {}
         }
-        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => walk(x, f),
-        Expr::Bin(_, a, b) => {
-            walk(a, f);
-            walk(b, f);
-        }
-        Expr::Array(rows) => rows.iter().flatten().for_each(|x| walk(x, f)),
-        _ => {}
     }
 }
 
@@ -1091,7 +1355,60 @@ pub fn to_string(e: &Expr, file_names: bool) -> String {
 }
 
 /// `scope`: LET parameter names in effect (they get `_xlpm.` in files).
+/// Operators and signs are written with a stack of their own.
 fn write_expr(e: &Expr, f: bool, s: &mut String, parent_prec: u8, scope: &mut Vec<String>) {
+    enum Job<'a> {
+        Visit(&'a Expr, u8),
+        Text(&'static str),
+    }
+    let mut jobs = vec![Job::Visit(e, parent_prec)];
+    while let Some(job) = jobs.pop() {
+        let (e, parent) = match job {
+            Job::Text(t) => {
+                s.push_str(t);
+                continue;
+            }
+            Job::Visit(e, parent) => (e, parent),
+        };
+        // Pushed in reverse: the last job pushed is written first.
+        match e {
+            Expr::Bin(op, a, b) => {
+                let p = op.prec();
+                // A union always sits in parentheses, except as the left side
+                // of another union: (A1,B2,C3) is one pair of parentheses.
+                let wrap = p < parent || (*op == BinOp::Union && parent != p);
+                if wrap {
+                    jobs.push(Job::Text(")"));
+                }
+                jobs.extend([Job::Visit(b, p + 1), Job::Text(op.sym()), Job::Visit(a, p)]);
+                if wrap {
+                    jobs.push(Job::Text("("));
+                }
+            }
+            Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => {
+                let pct = matches!(e, Expr::Pct(_));
+                if pct {
+                    jobs.push(Job::Text("%"));
+                }
+                let needs = matches!(**x, Expr::Bin(op, ..) if op.prec() < 8);
+                if needs {
+                    jobs.push(Job::Text(")"));
+                }
+                jobs.push(Job::Visit(x, if needs { 0 } else if pct { 6 } else { 7 }));
+                if needs {
+                    jobs.push(Job::Text("("));
+                }
+                if !pct {
+                    jobs.push(Job::Text(if matches!(e, Expr::Neg(_)) { "-" } else { "+" }));
+                }
+            }
+            _ => write_leaf(e, f, s, scope),
+        }
+    }
+}
+
+/// Everything but operators and signs.
+fn write_leaf(e: &Expr, f: bool, s: &mut String, scope: &mut Vec<String>) {
     match e {
         Expr::Num(n) => s.push_str(&fmt_num(*n)),
         Expr::Str(t) => {
@@ -1167,43 +1484,7 @@ fn write_expr(e: &Expr, f: bool, s: &mut String, parent_prec: u8, scope: &mut Ve
             write_expr(callee, f, s, 9, scope);
             write_args(false, args, f, s, scope);
         }
-        Expr::Neg(x) | Expr::Pos(x) => {
-            s.push(if matches!(e, Expr::Neg(_)) { '-' } else { '+' });
-            let needs = matches!(**x, Expr::Bin(op, ..) if op.prec() < 8);
-            if needs {
-                s.push('(');
-            }
-            write_expr(x, f, s, if needs { 0 } else { 7 }, scope);
-            if needs {
-                s.push(')');
-            }
-        }
-        Expr::Pct(x) => {
-            let needs = matches!(**x, Expr::Bin(op, ..) if op.prec() < 8);
-            if needs {
-                s.push('(');
-            }
-            write_expr(x, f, s, if needs { 0 } else { 6 }, scope);
-            if needs {
-                s.push(')');
-            }
-            s.push('%');
-        }
-        Expr::Bin(op, a, b) => {
-            let p = op.prec();
-            // A union always sits in parentheses, except as the left side
-            // of another union: (A1,B2,C3) is one pair of parentheses.
-            let wrap = p < parent_prec || (*op == BinOp::Union && parent_prec != p);
-            if wrap {
-                s.push('(');
-            }
-            write_expr(a, f, s, p, scope);
-            s.push_str(op.sym());
-            write_expr(b, f, s, p + 1, scope);
-            if wrap {
-                s.push(')');
-            }
-        }
+        _ => {}
     }
 }
 
@@ -1257,32 +1538,19 @@ pub fn check_reference_args(e: &Expr) -> Result<(), Error> {
             _ => false,
         }
     }
-    match e {
-        Expr::Func(name, args) => {
-            for (i, a) in args.iter().enumerate() {
-                if range_only(name, i) && !is_reference(a) {
-                    return Err(Error(format!(
-                        "argument {} of {name} must be a cell range, not `{}` (Excel does not accept the formula either)",
-                        i + 1,
-                        to_string(a, false)
-                    )));
-                }
-                check_reference_args(a)?;
+    let mut found = Ok(());
+    walk(e, &mut |x| {
+        if let (Ok(()), Expr::Func(name, args)) = (&found, x) {
+            if let Some((i, a)) = args.iter().enumerate().find(|(i, a)| range_only(name, *i) && !is_reference(a)) {
+                found = Err(Error(format!(
+                    "argument {} of {name} must be a cell range, not `{}` (Excel does not accept the formula either)",
+                    i + 1,
+                    to_string(a, false)
+                )));
             }
-            Ok(())
         }
-        Expr::Call(c, args) => {
-            check_reference_args(c)?;
-            args.iter().try_for_each(check_reference_args)
-        }
-        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => check_reference_args(x),
-        Expr::Bin(_, a, b) => {
-            check_reference_args(a)?;
-            check_reference_args(b)
-        }
-        Expr::Array(rows) => rows.iter().flatten().try_for_each(check_reference_args),
-        _ => Ok(()),
-    }
+    });
+    found
 }
 
 /// Parse a formula that is being entered (typed, set through the API or a
@@ -1297,6 +1565,10 @@ pub fn parse_entered(src: &str) -> Result<Expr, Error> {
 /// Shift relative references by (dr, dc), as when copying a formula.
 /// References that move off the sheet become `#REF!`.
 pub fn translate(e: &Expr, dr: i64, dc: i64) -> Expr {
+    map_ops(e, &mut |x| translate_leaf(x, dr, dc))
+}
+
+fn translate_leaf(e: &Expr, dr: i64, dc: i64) -> Expr {
     match e {
         Expr::Ref(r) => {
             let mv = |c: Coord, d: i64, max: u32| -> Option<Coord> {
@@ -1322,10 +1594,6 @@ pub fn translate(e: &Expr, dr: i64, dc: i64) -> Expr {
         }
         Expr::Func(n, a) => Expr::Func(n.clone(), a.iter().map(|x| translate(x, dr, dc)).collect()),
         Expr::Call(c, a) => Expr::Call(Box::new(translate(c, dr, dc)), a.iter().map(|x| translate(x, dr, dc)).collect()),
-        Expr::Neg(x) => Expr::Neg(Box::new(translate(x, dr, dc))),
-        Expr::Pos(x) => Expr::Pos(Box::new(translate(x, dr, dc))),
-        Expr::Pct(x) => Expr::Pct(Box::new(translate(x, dr, dc))),
-        Expr::Bin(op, a, b) => Expr::Bin(*op, Box::new(translate(a, dr, dc)), Box::new(translate(b, dr, dc))),
         other => other.clone(),
     }
 }
