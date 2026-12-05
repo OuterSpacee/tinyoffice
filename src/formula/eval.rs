@@ -112,8 +112,19 @@ pub struct Binding {
 }
 
 /// Nested LAMBDA calls allowed before a call gives `#NUM!` (Excel: "too many
-/// recursive calls"). Excel does not document its own limit.
-pub const MAX_LAMBDA_DEPTH: u32 = 1024;
+/// recursive calls"). Excel does not document its own limit. WebAssembly
+/// allows fewer: see [`MAX_NESTING`].
+pub const MAX_LAMBDA_DEPTH: u32 = if cfg!(target_arch = "wasm32") { 128 } else { 1024 };
+
+/// Nested evaluations (operators, function calls and LAMBDA calls in
+/// progress) at which a LAMBDA call gives `#NUM!`, so that a deep body
+/// stops before a simple one would. Only WebAssembly needs it: there the
+/// call frames live on the JavaScript engine's stack (984 KB by default in
+/// Node.js), which the stack budget below cannot see. One level of nesting
+/// measured up to 0.54 KB of that stack in Node.js, so 400 levels use about
+/// a quarter of it. Natively there is no such limit: the stack budget is
+/// the guard.
+pub const MAX_NESTING: Option<u32> = if cfg!(target_arch = "wasm32") { Some(400) } else { None };
 
 /// Stack that nested LAMBDA calls may use, counted from where the
 /// calculation started. A call beyond it gives `#NUM!` instead of
@@ -367,6 +378,8 @@ pub struct Ctx<'a> {
     pub(crate) let_scope: Vec<Binding>,
     /// LAMBDA calls in progress.
     lambda_depth: u32,
+    /// Nested `eval` calls in progress.
+    eval_depth: u32,
     /// Stack position when this context was made.
     stack_base: usize,
 }
@@ -406,6 +419,7 @@ impl<'a> Ctx<'a> {
             fixed_zero: HashSet::new(),
             let_scope: Vec::new(),
             lambda_depth: 0,
+            eval_depth: 0,
             stack_base: stack_pos(),
         }
     }
@@ -718,6 +732,13 @@ impl<'a> Ctx<'a> {
     }
 
     pub fn eval(&mut self, e: &Expr) -> V {
+        self.eval_depth += 1;
+        let v = self.eval_expr(e);
+        self.eval_depth -= 1;
+        v
+    }
+
+    fn eval_expr(&mut self, e: &Expr) -> V {
         match e {
             Expr::Num(n) => V::Num(*n),
             Expr::Str(s) => V::Str(s.clone()),
@@ -862,7 +883,10 @@ impl<'a> Ctx<'a> {
         if args.len() != lam.params.len() {
             return Err(XlError::Value);
         }
-        if self.lambda_depth >= MAX_LAMBDA_DEPTH || self.stack_base.abs_diff(stack_pos()) > STACK_BUDGET.load(AtomicOrdering::Relaxed) {
+        if self.lambda_depth >= MAX_LAMBDA_DEPTH
+            || MAX_NESTING.is_some_and(|m| self.eval_depth >= m)
+            || self.stack_base.abs_diff(stack_pos()) > STACK_BUDGET.load(AtomicOrdering::Relaxed)
+        {
             return Err(XlError::Num);
         }
         let mut scope = lam.scope.clone();

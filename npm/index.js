@@ -90,7 +90,18 @@ function memoryIO(files, stdin, stdio) {
   };
 }
 
+// Why a call into the module threw. The engine's own call stack running out
+// is the one expected case: formulas that nest very deeply.
+function failure(e) {
+  if (e instanceof RangeError) {
+    return 'the calculation nests too deeply for the stack of the JavaScript engine '
+      + '(start Node.js with a larger --stack-size to allow more)';
+  }
+  return `the WebAssembly module failed: ${e && e.message ? e.message : e}`;
+}
+
 function instantiate(io, stdio, now) {
+  let inst = null;
   let memory = null;
   let stash = null;
   const dec = new TextDecoder();
@@ -116,15 +127,45 @@ function instantiate(io, stdio, now) {
       js_font_dirs() { return prepare(Buffer.from(io.fontDirs().join('\n'), 'utf8')); },
     },
   };
-  const inst = new WebAssembly.Instance(module_(), imports);
-  memory = inst.exports.memory;
+  // Returns { value } or { error }. When the module throws, its stack
+  // pointer and heap are left as they were at that moment, so the instance
+  // is dropped and the next call starts with a new one.
   const call = (fn, text) => {
+    if (!inst) {
+      inst = new WebAssembly.Instance(module_(), imports);
+      memory = inst.exports.memory;
+    }
     const b = Buffer.from(text, 'utf8');
-    const p = inst.exports.alloc(b.length);
-    new Uint8Array(memory.buffer).set(b, p);
-    try { return inst.exports[fn](p, b.length); } finally { inst.exports.dealloc(p); }
+    try {
+      const p = inst.exports.alloc(b.length);
+      new Uint8Array(memory.buffer).set(b, p);
+      const value = inst.exports[fn](p, b.length);
+      inst.exports.dealloc(p);
+      return { value };
+    } catch (e) {
+      inst = null;
+      memory = null;
+      stash = null;
+      return { error: failure(e) };
+    }
   };
-  return { run: (args) => call('run', JSON.stringify(args)), mcp: (line) => call('mcp', line) };
+  return {
+    run(args) {
+      const r = call('run', JSON.stringify(args));
+      if (r.error == null) return r.value;
+      stdio.err(Buffer.from(`error: ${r.error}\n`, 'utf8'));
+      return 1;
+    },
+    mcp(line) {
+      const r = call('mcp', line);
+      if (r.error == null) return r.value;
+      let id = null;
+      try { id = JSON.parse(line).id; } catch (_) { /* not JSON: no id to answer */ }
+      if (id === undefined || id === null) return 0;
+      stdio.out(Buffer.from(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32603, message: r.error } }) + '\n', 'utf8'));
+      return 1;
+    },
+  };
 }
 
 function collector() {

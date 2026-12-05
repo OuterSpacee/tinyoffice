@@ -11,6 +11,6 @@ pub mod fn_text;
 pub mod functions;
 pub mod parse;
 
-pub use eval::{eval_formula, recalc, set_stack_budget, v_to_string, CalcOptions, CalcReport, MAX_LAMBDA_DEPTH, V};
+pub use eval::{eval_formula, recalc, set_stack_budget, v_to_string, CalcOptions, CalcReport, MAX_LAMBDA_DEPTH, MAX_NESTING, V};
 pub use functions::names;
 pub use parse::{check_reference_args, parse, parse_entered, to_string, translate, BinOp, Expr, RefExpr, RefKind, XlError};

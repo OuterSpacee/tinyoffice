@@ -22,16 +22,47 @@ const r = t.run(['eval', '=SUM(1,2,3)*2']);
 assert.strictEqual(r.code, 0);
 assert.strictEqual(r.stdout.trim(), '12');
 
-// LAMBDA, a helper that spills, and recursion through a defined name up to
-// the depth limit (#NUM! beyond it, not a stack overflow).
+// LAMBDA, a helper that spills, and recursion through a defined name. In
+// WebAssembly the limit is 128 nested calls (Down(n) makes n+1), and a body
+// that nests deeply stops sooner; both end in #NUM!, never in a stack
+// overflow of the JavaScript engine.
 assert.strictEqual(t.run(['eval', '=LAMBDA(x,x*2)(21)']).stdout.trim(), '42');
 assert.strictEqual(t.run(['eval', '=SUM(MAP(SEQUENCE(3),LAMBDA(v,v*v)))']).stdout.trim(), '14');
-const down = (n) => {
-  const book = t.convert(JSON.stringify({ sheets: [{ name: 'S', rows: [[`=Down(${n})`]] }], names: { Down: 'LAMBDA(n,IF(n=0,0,1+Down(n-1)))' } }), { from: 'json', to: 'xlsx' });
+const recurse = (body, n) => {
+  const book = t.convert(JSON.stringify({ sheets: [{ name: 'S', rows: [[`=Down(${n})`]] }], names: { Down: body } }), { from: 'json', to: 'xlsx' });
   return Buffer.from(t.convert(book, { from: 'xlsx', to: 'csv' })).toString().trim();
 };
-assert.strictEqual(down(1000), '1000');
-assert.strictEqual(down(5000), '#NUM!');
+const down = 'LAMBDA(n,IF(n=0,0,1+Down(n-1)))';
+assert.strictEqual(recurse(down, 127), '127');
+assert.strictEqual(recurse(down, 128), '#NUM!');
+assert.strictEqual(recurse(down, 5000), '#NUM!');
+const deep = 'LAMBDA(n,IF(n=0,"",TEXTJOIN(",",TRUE,1+(1+(1+(1+(1+(1+(1+(1+n))))))),Down(n-1))))';
+assert.strictEqual(recurse(deep, 5000), '#NUM!');
+
+// If the engine's stack runs out anyway (here: a tiny --stack-size), the
+// call fails with a clear error and the next call works.
+const { spawnSync } = require('child_process');
+const tiny = (args, input) => spawnSync(process.execPath, ['--stack-size=64', ...args], { input, encoding: 'utf8' });
+const deepCall = '=LET(f,LAMBDA(g,n,IF(n=0,0,1+g(g,n-1))),f(f,120))';
+const child = tiny(['-e', `
+  const t = require(${JSON.stringify(__dirname)});
+  const a = t.run(['eval', ${JSON.stringify(deepCall)}]);
+  const b = t.run(['eval', '=1+1']);
+  console.log(JSON.stringify([a.code, a.stderr, b.code, b.stdout]));
+`]);
+const [aCode, aErr, bCode, bOut] = JSON.parse(child.stdout);
+assert.strictEqual(aCode, 1, aErr);
+assert.ok(aErr.includes('nests too deeply'), aErr);
+assert.strictEqual(bCode, 0);
+assert.strictEqual(bOut.trim(), '2');
+// The MCP server keeps one module: after the failure it answers with a
+// JSON-RPC error and carries on with a new one.
+const calc = (id, formula) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'office_calc', arguments: { formula } } });
+const server = tiny([path.join(__dirname, 'bin', 'tinyoffice.js'), 'mcp'], `${calc(1, deepCall)}\n${calc(2, '=1+1')}\n`);
+const replies = server.stdout.trim().split('\n').map((l) => JSON.parse(l));
+assert.strictEqual(replies.length, 2, server.stdout + server.stderr);
+assert.ok(replies[0].id === 1 && replies[0].error && replies[0].error.message.includes('nests too deeply'), server.stdout);
+assert.ok(replies[1].id === 2 && replies[1].result.content[0].text.trim() === '2', server.stdout);
 
 // Spreadsheet from a JSON spec on disk, then read back.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tinyoffice-'));
