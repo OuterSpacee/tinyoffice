@@ -58,11 +58,28 @@ assert.strictEqual(bOut.trim(), '2');
 // The MCP server keeps one module: after the failure it answers with a
 // JSON-RPC error and carries on with a new one.
 const calc = (id, formula) => JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'office_calc', arguments: { formula } } });
-const server = tiny([path.join(__dirname, 'bin', 'tinyoffice.js'), 'mcp'], `${calc(1, deepCall)}\n${calc(2, '=1+1')}\n`);
-const replies = server.stdout.trim().split('\n').map((l) => JSON.parse(l));
-assert.strictEqual(replies.length, 2, server.stdout + server.stderr);
-assert.ok(replies[0].id === 1 && replies[0].error && replies[0].error.message.includes('nests too deeply'), server.stdout);
-assert.ok(replies[1].id === 2 && replies[1].result.content[0].text.trim() === '2', server.stdout);
+// How small a stack the engine itself can start a server on differs between
+// platforms and Node versions, so several sizes are tried: a size at which the
+// server cannot run at all is skipped, at every other size the second request
+// must be answered, and at one size at least the first must have run out of stack.
+const heavyCall = '=LET(f,LAMBDA(g,n,IF(n=0,"",TEXTJOIN(",",TRUE,1+(1+(1+(1+(1+(1+(1+(1+n))))))),g(g,n-1)))),LEN(f(f,127)))';
+let recovered = 0;
+const seen = [];
+for (const kb of [64, 96, 128, 160, 192]) {
+  const server = spawnSync(process.execPath, [`--stack-size=${kb}`, '--no-liftoff', path.join(__dirname, 'bin', 'tinyoffice.js'), 'mcp'],
+    { input: `${calc(1, heavyCall)}\n${calc(2, '=1+1')}\n`, encoding: 'utf8' });
+  seen.push(`${kb}: ${server.stdout}${server.stderr}`);
+  if (!server.stdout.trim()) continue;
+  const replies = server.stdout.trim().split('\n').map((l) => JSON.parse(l));
+  assert.strictEqual(replies.length, 2, seen.join('\n'));
+  assert.strictEqual(replies[0].id, 1, seen.join('\n'));
+  if (replies[0].error) {
+    assert.ok(replies[0].error.message.includes('nests too deeply'), seen.join('\n'));
+    recovered++;
+  }
+  assert.ok(replies[1].id === 2 && replies[1].result.content[0].text.trim() === '2', seen.join('\n'));
+}
+assert.ok(recovered > 0, `the server never ran out of stack:\n${seen.join('\n')}`);
 
 // Spreadsheet from a JSON spec on disk, then read back.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tinyoffice-'));
