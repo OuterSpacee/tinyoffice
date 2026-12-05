@@ -109,7 +109,8 @@ pub fn read(bytes: &[u8]) -> Result<Workbook, Error> {
             wb.names.push(DefinedName {
                 name: n.attr("name").unwrap_or("").to_string(),
                 sheet: n.attr("localSheetId").and_then(|v| v.parse().ok()),
-                formula: n.text(),
+                // As cell formulas: read without the `_xlfn.`/`_xlpm.` markers.
+                formula: user_form(strip_prefixes(&n.text())),
                 hidden: n.attr("hidden").is_some_and(|v| v == "1" || v == "true"),
             });
         }
@@ -566,9 +567,15 @@ fn returns_array(e: &Expr) -> bool {
                 n.as_str(),
                 "FILTER" | "SORT" | "SORTBY" | "UNIQUE" | "SEQUENCE" | "RANDARRAY" | "TRANSPOSE" | "MMULT" | "TAKE" | "DROP"
                     | "VSTACK" | "HSTACK" | "TOCOL" | "TOROW" | "CHOOSECOLS" | "CHOOSEROWS" | "TEXTSPLIT" | "FREQUENCY" | "ANCHORARRAY"
+                    | "MAP" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY"
             ) || (n == "LET" && args.last().is_some_and(returns_array))
                 || (matches!(n.as_str(), "IF" | "IFERROR" | "IFNA" | "CHOOSE") && args.iter().skip(1).any(returns_array))
         }
+        // LAMBDA(...)(args): what its calculation returns.
+        Expr::Call(callee, _) => match &**callee {
+            Expr::Func(n, a) if n == "LAMBDA" => a.last().is_some_and(returns_array),
+            _ => false,
+        },
         _ => false,
     }
 }
@@ -968,11 +975,32 @@ fn names_xml(wb: &Workbook, p: &str) -> String {
             s.push_str(" hidden=\"1\"");
         }
         s.push('>');
-        xml::escape_text(n.formula.trim_start_matches('='), &mut s);
+        xml::escape_text(&name_file_form(&n.formula), &mut s);
         s.push_str(&format!("</{}>", q("definedName")));
     }
     s.push_str(&format!("</{}>", q("definedNames")));
     s
+}
+
+/// A defined name's formula as Excel stores it: with the `_xlfn.` and
+/// `_xlpm.` markers (`_xlfn.LAMBDA(_xlpm.x,_xlpm.x*2)`) where the formula
+/// needs them, and otherwise as it was given.
+fn name_file_form(f: &str) -> String {
+    let f = f.trim_start_matches('=');
+    if f.contains("_xl") {
+        return f.to_string();
+    }
+    match formula::parse(f) {
+        Ok(ast) => {
+            let file = formula::to_string(&ast, true);
+            if file != formula::to_string(&ast, false) {
+                file
+            } else {
+                f.to_string()
+            }
+        }
+        Err(_) => f.to_string(),
+    }
 }
 
 fn has_formulas(wb: &Workbook) -> bool {

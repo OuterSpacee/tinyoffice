@@ -15,6 +15,7 @@ use crate::sheet::refs::{cell_name, quote_sheet, Rect};
 use crate::sheet::{dates, Value, Workbook};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
 
 pub type R = Result<V, XlError>;
 pub type Key = (u32, u32, u32);
@@ -88,6 +89,49 @@ pub enum V {
     Arr(Rc<Arr>),
     Ref(Area),
     Refs(Rc<Vec<Area>>),
+    /// A LAMBDA that has not been called. As a cell's result it is `#CALC!`.
+    Lambda(Rc<Lambda>),
+}
+
+/// A LAMBDA value: its parameters, its calculation, and the LET and LAMBDA
+/// names it can see where it was written.
+#[derive(Debug, PartialEq)]
+pub struct Lambda {
+    pub params: Vec<String>,
+    pub body: Expr,
+    pub scope: Vec<Binding>,
+}
+
+/// A LET name or LAMBDA parameter and its value. `omitted` marks a LAMBDA
+/// argument left empty in the call (`f(1,)`), for ISOMITTED.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Binding {
+    pub name: String,
+    pub value: V,
+    pub omitted: bool,
+}
+
+/// Nested LAMBDA calls allowed before a call gives `#NUM!` (Excel: "too many
+/// recursive calls"). Excel does not document its own limit.
+pub const MAX_LAMBDA_DEPTH: u32 = 1024;
+
+/// Stack that nested LAMBDA calls may use, counted from where the
+/// calculation started. A call beyond it gives `#NUM!` instead of
+/// overflowing the stack. The default suits a 1 MiB stack; the tinyoffice
+/// binary and the WebAssembly module run on larger stacks and raise it.
+static STACK_BUDGET: AtomicUsize = AtomicUsize::new(512 * 1024);
+
+/// Set how many bytes of stack nested LAMBDA calls may use (see
+/// [`MAX_LAMBDA_DEPTH`] for the fixed limit that normally applies first).
+pub fn set_stack_budget(bytes: usize) {
+    STACK_BUDGET.store(bytes, AtomicOrdering::Relaxed);
+}
+
+/// An address on the current stack.
+#[inline(never)]
+fn stack_pos() -> usize {
+    let marker = 0u8;
+    std::hint::black_box(&marker) as *const u8 as usize
 }
 
 impl V {
@@ -117,6 +161,7 @@ impl V {
             V::Err(e) => Value::Error(*e),
             V::Arr(a) => a.data.first().map(|v| v.to_value()).unwrap_or(Value::Error(XlError::Value)),
             V::Ref(_) | V::Refs(_) => Value::Error(XlError::Value),
+            V::Lambda(_) => Value::Error(XlError::Calc),
         }
     }
 
@@ -143,7 +188,7 @@ pub fn to_num(v: &V) -> Result<f64, XlError> {
         V::Str(s) => text_to_num(s).ok_or(XlError::Value),
         V::Err(e) => Err(*e),
         V::Arr(a) => to_num(a.data.first().unwrap_or(&V::Err(XlError::Value))),
-        V::Ref(_) | V::Refs(_) => Err(XlError::Value),
+        V::Ref(_) | V::Refs(_) | V::Lambda(_) => Err(XlError::Value),
     }
 }
 
@@ -170,7 +215,7 @@ pub fn to_text(v: &V) -> Result<String, XlError> {
         V::Str(s) => Ok(s.clone()),
         V::Err(e) => Err(*e),
         V::Arr(a) => to_text(a.data.first().unwrap_or(&V::Err(XlError::Value))),
-        V::Ref(_) | V::Refs(_) => Err(XlError::Value),
+        V::Ref(_) | V::Refs(_) | V::Lambda(_) => Err(XlError::Value),
     }
 }
 
@@ -190,7 +235,7 @@ pub fn to_bool(v: &V) -> Result<bool, XlError> {
         }
         V::Err(e) => Err(*e),
         V::Arr(a) => to_bool(a.data.first().unwrap_or(&V::Err(XlError::Value))),
-        V::Ref(_) | V::Refs(_) => Err(XlError::Value),
+        V::Ref(_) | V::Refs(_) | V::Lambda(_) => Err(XlError::Value),
     }
 }
 
@@ -319,7 +364,11 @@ pub struct Ctx<'a> {
     /// iterative calculation off.
     pub(crate) fixed_zero: HashSet<Key>,
     /// LET bindings, innermost last.
-    pub(crate) let_scope: Vec<(String, V)>,
+    pub(crate) let_scope: Vec<Binding>,
+    /// LAMBDA calls in progress.
+    lambda_depth: u32,
+    /// Stack position when this context was made.
+    stack_base: usize,
 }
 
 pub const VOLATILE: &[&str] = &["NOW", "TODAY", "RAND", "RANDBETWEEN", "OFFSET", "INDIRECT", "RANDARRAY"];
@@ -356,6 +405,8 @@ impl<'a> Ctx<'a> {
             spill_cells: BTreeSet::new(),
             fixed_zero: HashSet::new(),
             let_scope: Vec::new(),
+            lambda_depth: 0,
+            stack_base: stack_pos(),
         }
     }
 
@@ -688,6 +739,10 @@ impl<'a> Ctx<'a> {
                 },
                 Err(e) => V::Err(e),
             },
+            Expr::Call(callee, args) => {
+                let f = self.eval(callee);
+                self.call_value(f, args).unwrap_or_else(V::Err)
+            }
             Expr::Neg(x) => {
                 let v = self.eval(x);
                 let v = self.deref(v);
@@ -703,16 +758,42 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// The LET name or LAMBDA parameter `n` in scope, innermost first.
+    pub fn binding(&self, n: &str) -> Option<&Binding> {
+        self.let_scope.iter().rev().find(|b| b.name.eq_ignore_ascii_case(n))
+    }
+
     fn eval_name(&mut self, sheet: Option<&str>, n: &str) -> V {
-        if sheet.is_none() && !self.let_scope.is_empty() {
-            if let Some((_, v)) = self.let_scope.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case(n)) {
-                return v.clone();
+        if sheet.is_none() {
+            if let Some(b) = self.binding(n) {
+                return b.value.clone();
             }
         }
+        match self.defined_name(sheet, n) {
+            Ok(Some(a)) => {
+                if self.name_depth > 32 {
+                    return V::Err(XlError::Ref);
+                }
+                // A defined name sees no LET names or parameters of the
+                // formula that uses it.
+                let saved = std::mem::take(&mut self.let_scope);
+                self.name_depth += 1;
+                let v = self.eval(&a);
+                self.name_depth -= 1;
+                self.let_scope = saved;
+                v
+            }
+            Ok(None) => V::Err(XlError::Name),
+            Err(e) => V::Err(e),
+        }
+    }
+
+    /// The parsed formula of a defined name, if the workbook has one.
+    fn defined_name(&mut self, sheet: Option<&str>, n: &str) -> Result<Option<Rc<Expr>>, XlError> {
         let scope_sheet = match sheet {
             Some(s) => match self.wb.sheet_index(s) {
                 Some(i) => Some(i),
-                None => return V::Err(XlError::Ref),
+                None => return Err(XlError::Ref),
             },
             None => Some(self.cur.0 as usize),
         };
@@ -731,18 +812,69 @@ impl<'a> Ctx<'a> {
             self.names.insert(key, a.clone());
             a
         };
-        match ast {
-            None => V::Err(XlError::Name),
-            Some(a) => {
-                if self.name_depth > 32 {
-                    return V::Err(XlError::Ref);
-                }
-                self.name_depth += 1;
-                let v = self.eval(&a);
-                self.name_depth -= 1;
-                v
-            }
+        Ok(ast)
+    }
+
+    // -------------------------------------------------------------- LAMBDA
+
+    /// A call of a name that is not a built-in function: a LET name or
+    /// LAMBDA parameter holding a LAMBDA, or a defined name whose formula is
+    /// a LAMBDA. `None` when there is no such name.
+    pub fn call_named(&mut self, name: &str, args: &[Expr]) -> Option<R> {
+        if let Some(b) = self.binding(name) {
+            let v = b.value.clone();
+            return Some(self.call_value(v, args));
         }
+        match self.defined_name(None, name) {
+            Ok(Some(_)) => {
+                let v = self.eval_name(None, name);
+                Some(self.call_value(v, args))
+            }
+            Ok(None) => None,
+            Err(e) => Some(Err(e)),
+        }
+    }
+
+    /// Call a value with argument expressions, evaluated where the call is.
+    pub fn call_value(&mut self, f: V, args: &[Expr]) -> R {
+        let lam = match f {
+            V::Lambda(l) => l,
+            V::Err(e) => return Err(e),
+            _ => return Err(XlError::Value),
+        };
+        if args.len() != lam.params.len() {
+            return Err(XlError::Value);
+        }
+        let mut vals = Vec::with_capacity(args.len());
+        for a in args {
+            vals.push(match a {
+                Expr::Missing => (V::Blank, true),
+                // An omitted parameter passed on stays omitted.
+                Expr::Name(None, n) if self.binding(n).is_some_and(|b| b.omitted) => (V::Blank, true),
+                _ => (self.eval(a), false),
+            });
+        }
+        self.invoke(&lam, vals)
+    }
+
+    /// Run a LAMBDA with argument values (value, omitted).
+    pub fn invoke(&mut self, lam: &Lambda, args: Vec<(V, bool)>) -> R {
+        if args.len() != lam.params.len() {
+            return Err(XlError::Value);
+        }
+        if self.lambda_depth >= MAX_LAMBDA_DEPTH || self.stack_base.abs_diff(stack_pos()) > STACK_BUDGET.load(AtomicOrdering::Relaxed) {
+            return Err(XlError::Num);
+        }
+        let mut scope = lam.scope.clone();
+        for (name, (value, omitted)) in lam.params.iter().zip(args) {
+            scope.push(Binding { name: name.clone(), value, omitted });
+        }
+        let saved = std::mem::replace(&mut self.let_scope, scope);
+        self.lambda_depth += 1;
+        let v = self.eval(&lam.body);
+        self.lambda_depth -= 1;
+        self.let_scope = saved;
+        Ok(v)
     }
 
     /// Apply a scalar function element-wise if `v` is an array.
@@ -1431,5 +1563,6 @@ pub fn v_to_string(v: &V) -> String {
             s
         }
         V::Ref(_) | V::Refs(_) => "#VALUE!".into(),
+        V::Lambda(_) => "#CALC!".into(),
     }
 }

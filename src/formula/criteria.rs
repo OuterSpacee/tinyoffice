@@ -92,7 +92,7 @@ pub fn parse(v: &V) -> Crit {
             }
         }
         V::Arr(a) => parse(a.data.first().unwrap_or(&V::Blank)),
-        V::Ref(_) | V::Refs(_) => Crit::Err(XlError::Value, false),
+        V::Ref(_) | V::Refs(_) | V::Lambda(_) => Crit::Err(XlError::Value, false),
     }
 }
 

@@ -95,7 +95,12 @@ pub extern "C" fn dealloc(ptr: *mut u8) {
     KEEP.with(|k| k.borrow_mut().retain(|v| !std::ptr::eq(v.as_ptr(), ptr)));
 }
 
+/// Stack that LAMBDA recursion may use: the 16 MiB set in build.rs, less
+/// room for everything else.
+const STACK_BUDGET: usize = 12 << 20;
+
 fn input(ptr: *const u8, len: usize) -> String {
+    tinyoffice::formula::set_stack_budget(STACK_BUDGET);
     // SAFETY: the caller passes a buffer it obtained from `alloc` and filled.
     let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
     String::from_utf8_lossy(bytes).into_owned()

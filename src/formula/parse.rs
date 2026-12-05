@@ -165,8 +165,12 @@ pub enum Expr {
     Ref(RefExpr),
     /// Defined name, optionally qualified with a sheet (`Sheet1!Name`).
     Name(Option<String>, String),
-    /// Upper-case function name without any `_xlfn.` prefix.
+    /// Function name without any `_xlfn.` prefix: upper case for the
+    /// built-in functions, as typed for other names (a defined name or a
+    /// LET or LAMBDA parameter that holds a LAMBDA, or an unknown function).
     Func(String, Vec<Expr>),
+    /// A call of the value of an expression, as in `LAMBDA(x,x*2)(5)`.
+    Call(Box<Expr>, Vec<Expr>),
     Neg(Box<Expr>),
     Pos(Box<Expr>),
     Pct(Box<Expr>),
@@ -739,9 +743,16 @@ impl Parser {
                 }
                 if self.peek() == &Tk::LParen && sheet.is_none() {
                     self.next();
-                    let name = normalize_fn_name(&w);
+                    let name = fn_name(&w);
                     let args = self.args()?;
-                    return Ok(Expr::Func(name, args));
+                    let mut e = Expr::Func(name, args);
+                    // The result called at once: LAMBDA(x,x*2)(5), f(1)(2).
+                    while self.peek() == &Tk::LParen && !self.toks[self.i].space {
+                        self.next();
+                        let args = self.args()?;
+                        e = Expr::Call(Box::new(e), args);
+                    }
+                    return Ok(e);
                 }
                 let up = w.to_ascii_uppercase();
                 if sheet.is_none() && (up == "TRUE" || up == "FALSE") {
@@ -881,19 +892,134 @@ fn cut_to_15_digits(lit: &str) -> String {
     out
 }
 
-/// Strip `_xlfn.` / `_xlws.` prefixes and upper-case.
+/// Strip `_xlfn.` / `_xlws.` / `_xlpm.` prefixes and upper-case.
 pub fn normalize_fn_name(w: &str) -> String {
-    let mut u = w.to_ascii_uppercase();
+    strip_fn_prefixes(w).to_ascii_uppercase()
+}
+
+fn strip_fn_prefixes(w: &str) -> &str {
+    let mut u = w;
     loop {
-        if let Some(r) = u.strip_prefix("_XLFN.") {
-            u = r.to_string();
-        } else if let Some(r) = u.strip_prefix("_XLWS.") {
-            u = r.to_string();
-        } else {
-            break;
+        match u.get(..6) {
+            Some(p) if p.eq_ignore_ascii_case("_xlfn.") || p.eq_ignore_ascii_case("_xlws.") || p.eq_ignore_ascii_case("_xlpm.") => u = &u[6..],
+            _ => return u,
         }
     }
-    u
+}
+
+/// The name of a called function: upper case for a function Excel has, as
+/// typed otherwise (Excel keeps the case of a name it does not know as a
+/// function, such as a defined name or a parameter that holds a LAMBDA).
+fn fn_name(w: &str) -> String {
+    let up = normalize_fn_name(w);
+    if is_builtin(&up) {
+        up
+    } else {
+        strip_fn_prefixes(w).to_string()
+    }
+}
+
+/// A function Excel has (implemented here or only known by name). Such a
+/// name always calls the function, never a parameter or defined name.
+pub fn is_builtin(up: &str) -> bool {
+    super::functions::lookup(up).is_some() || needs_xlfn(up).is_some()
+}
+
+/// A name Excel accepts for a LAMBDA parameter: the rules for defined names
+/// (a letter, `_` or `\` first; letters, digits, `_`, `\` and `?` after it;
+/// not a cell reference in A1 or R1C1 style), and no period.
+pub fn valid_param_name(n: &str) -> bool {
+    let mut chars = n.chars();
+    let first_ok = chars.next().is_some_and(|c| c.is_alphabetic() || c == '_' || c == '\\');
+    if !first_ok || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '\\' | '?')) || n.chars().count() > 255 {
+        return false;
+    }
+    let up = n.to_ascii_uppercase();
+    if up == "TRUE" || up == "FALSE" || cell_coords(&up).is_some() {
+        return false;
+    }
+    // R1C1-style references (RC, R2C3, RC[...] aside) are not names. A lone
+    // R or C is not a defined name either, but Microsoft's MAKEARRAY example
+    // uses them as parameters (LAMBDA(r,c,r*c)), so they are accepted here.
+    if up == "R" || up == "C" {
+        return true;
+    }
+    let b = up.as_bytes();
+    let mut i = 0;
+    if b.first() == Some(&b'R') {
+        i += 1;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+    }
+    if b.get(i) == Some(&b'C') {
+        i += 1;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+    }
+    i != b.len()
+}
+
+/// Why a LAMBDA's parameters are not accepted, if they are not: a parameter
+/// that is not a valid name (a cell reference, a number, a name with a
+/// period), a name used twice, or more than 253 parameters.
+pub fn lambda_params_error(args: &[Expr]) -> Option<String> {
+    let params = &args[..args.len().saturating_sub(1)];
+    if args.is_empty() {
+        return Some("LAMBDA needs a calculation".into());
+    }
+    if params.len() > 253 {
+        return Some("LAMBDA takes at most 253 parameters".into());
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for p in params {
+        match p {
+            Expr::Name(None, n) if valid_param_name(n) => {
+                let up = n.to_uppercase();
+                if seen.contains(&up) {
+                    return Some(format!("LAMBDA parameter `{n}` is used twice"));
+                }
+                seen.push(up);
+            }
+            other => return Some(format!("`{}` is not a valid LAMBDA parameter name", to_string(other, false))),
+        }
+    }
+    None
+}
+
+/// LAMBDA parameter lists that Excel refuses when the formula is typed.
+pub fn check_lambdas(e: &Expr) -> Result<(), Error> {
+    let mut err = None;
+    walk(e, &mut |x| {
+        if let Expr::Func(n, args) = x {
+            if n == "LAMBDA" && err.is_none() {
+                if let Some(m) = lambda_params_error(args) {
+                    err = Some(Error(format!("{m} (Excel does not accept the formula either)")));
+                }
+            }
+        }
+    });
+    err.map_or(Ok(()), Err)
+}
+
+/// Visit every node of an expression, parents first.
+pub fn walk(e: &Expr, f: &mut dyn FnMut(&Expr)) {
+    f(e);
+    match e {
+        Expr::Func(_, a) => a.iter().for_each(|x| walk(x, f)),
+        Expr::Call(c, a) => {
+            walk(c, f);
+            a.iter().for_each(|x| walk(x, f));
+        }
+        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => walk(x, f),
+        Expr::Bin(_, a, b) => {
+            walk(a, f);
+            walk(b, f);
+        }
+        Expr::Array(rows) => rows.iter().flatten().for_each(|x| walk(x, f)),
+        _ => {}
+    }
 }
 
 /// Functions Excel stores with the `_xlfn.` prefix (introduced after 2007).
@@ -911,7 +1037,7 @@ pub fn needs_xlfn(name: &str) -> Option<&'static str> {
         | "BITXOR" | "ARABIC" | "BASE" | "DECIMAL" | "COT" | "CSC" | "SEC" | "ACOT" | "PDURATION" | "RRI"
         | "TOCOL" | "TOROW" | "VSTACK" | "HSTACK" | "TAKE" | "DROP" | "CHOOSECOLS" | "CHOOSEROWS" | "TEXTSPLIT"
         | "VALUETOTEXT" | "ARRAYTOTEXT" | "RANDARRAY" | "LAMBDA" | "COMBINA" | "PERMUTATIONA" | "SHEET" | "SHEETS"
-        | "IFERROR.NA" | "ANCHORARRAY" => "_xlfn.",
+        | "IFERROR.NA" | "ANCHORARRAY" | "MAP" | "REDUCE" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY" | "ISOMITTED" => "_xlfn.",
         _ => return None,
     })
 }
@@ -1007,27 +1133,39 @@ fn write_expr(e: &Expr, f: bool, s: &mut String, parent_prec: u8, scope: &mut Ve
         }
         Expr::Func(name, args) => {
             let base = scope.len();
-            if f {
-                if let Some(p) = needs_xlfn(name) {
-                    s.push_str(p);
+            // A parameter that holds a LAMBDA is called by its name, which
+            // files store with `_xlpm.` like any other use of a parameter.
+            let param = if is_builtin(name) { None } else { scope.iter().rev().find(|p| p.eq_ignore_ascii_case(name)) };
+            match param {
+                Some(p) => {
+                    if f {
+                        s.push_str("_xlpm.");
+                    }
+                    s.push_str(&p.clone());
+                }
+                None => {
+                    if f {
+                        if let Some(p) = needs_xlfn(name) {
+                            s.push_str(p);
+                        }
+                    }
+                    s.push_str(name);
                 }
             }
-            s.push_str(name);
-            s.push('(');
-            for (i, a) in args.iter().enumerate() {
-                if i > 0 {
-                    s.push(',');
-                }
-                // A LET name is in scope from its own position on.
-                if name == "LET" && i % 2 == 0 && i + 1 < args.len() {
+            // LAMBDA parameters are in scope in the whole call.
+            if name == "LAMBDA" {
+                for a in &args[..args.len().saturating_sub(1)] {
                     if let Expr::Name(None, n) = a {
                         scope.push(n.clone());
                     }
                 }
-                write_expr(a, f, s, 0, scope);
             }
-            s.push(')');
+            write_args(name == "LET", args, f, s, scope);
             scope.truncate(base);
+        }
+        Expr::Call(callee, args) => {
+            write_expr(callee, f, s, 9, scope);
+            write_args(false, args, f, s, scope);
         }
         Expr::Neg(x) | Expr::Pos(x) => {
             s.push(if matches!(e, Expr::Neg(_)) { '-' } else { '+' });
@@ -1069,6 +1207,25 @@ fn write_expr(e: &Expr, f: bool, s: &mut String, parent_prec: u8, scope: &mut Ve
     }
 }
 
+/// `(a,b,...)`; for LET, each name is in scope from its own position on.
+fn write_args(is_let: bool, args: &[Expr], f: bool, s: &mut String, scope: &mut Vec<String>) {
+    let base = scope.len();
+    s.push('(');
+    for (i, a) in args.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        if is_let && i % 2 == 0 && i + 1 < args.len() {
+            if let Expr::Name(None, n) = a {
+                scope.push(n.clone());
+            }
+        }
+        write_expr(a, f, s, 0, scope);
+    }
+    s.push(')');
+    scope.truncate(base);
+}
+
 /// Excel takes only a cell range in some arguments: the list of RANK, the
 /// ranges of SUMIF, COUNTIF and their plural forms, the references of
 /// SUBTOTAL, OFFSET, ROW, COLUMN and a few more. With an array constant or a
@@ -1081,8 +1238,11 @@ pub fn check_reference_args(e: &Expr) -> Result<(), Error> {
             Expr::Ref(_) | Expr::Name(..) | Expr::Missing => true,
             Expr::Bin(op, ..) => matches!(op, BinOp::Range | BinOp::Union | BinOp::Isect),
             Expr::Func(n, _) => {
-                matches!(n.as_str(), "IF" | "IFS" | "CHOOSE" | "SWITCH" | "INDEX" | "OFFSET" | "INDIRECT" | "XLOOKUP" | "ANCHORARRAY" | "LET")
+                matches!(n.as_str(), "IF" | "IFS" | "CHOOSE" | "SWITCH" | "INDEX" | "OFFSET" | "INDIRECT" | "XLOOKUP" | "ANCHORARRAY" | "LET" | "REDUCE")
+                    || !is_builtin(n)
             }
+            // A LAMBDA may return a reference.
+            Expr::Call(..) => true,
             _ => false,
         }
     }
@@ -1111,6 +1271,10 @@ pub fn check_reference_args(e: &Expr) -> Result<(), Error> {
             }
             Ok(())
         }
+        Expr::Call(c, args) => {
+            check_reference_args(c)?;
+            args.iter().try_for_each(check_reference_args)
+        }
         Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => check_reference_args(x),
         Expr::Bin(_, a, b) => {
             check_reference_args(a)?;
@@ -1126,6 +1290,7 @@ pub fn check_reference_args(e: &Expr) -> Result<(), Error> {
 pub fn parse_entered(src: &str) -> Result<Expr, Error> {
     let e = parse(src)?;
     check_reference_args(&e)?;
+    check_lambdas(&e)?;
     Ok(e)
 }
 
@@ -1156,6 +1321,7 @@ pub fn translate(e: &Expr, dr: i64, dc: i64) -> Expr {
             }
         }
         Expr::Func(n, a) => Expr::Func(n.clone(), a.iter().map(|x| translate(x, dr, dc)).collect()),
+        Expr::Call(c, a) => Expr::Call(Box::new(translate(c, dr, dc)), a.iter().map(|x| translate(x, dr, dc)).collect()),
         Expr::Neg(x) => Expr::Neg(Box::new(translate(x, dr, dc))),
         Expr::Pos(x) => Expr::Pos(Box::new(translate(x, dr, dc))),
         Expr::Pct(x) => Expr::Pct(Box::new(translate(x, dr, dc))),
@@ -1166,33 +1332,20 @@ pub fn translate(e: &Expr, dr: i64, dc: i64) -> Expr {
 
 /// Visit every reference in an expression.
 pub fn for_each_ref(e: &Expr, f: &mut dyn FnMut(&RefExpr)) {
-    match e {
-        Expr::Ref(r) => f(r),
-        Expr::Func(_, a) => a.iter().for_each(|x| for_each_ref(x, f)),
-        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => for_each_ref(x, f),
-        Expr::Bin(_, a, b) => {
-            for_each_ref(a, f);
-            for_each_ref(b, f);
+    walk(e, &mut |x| {
+        if let Expr::Ref(r) = x {
+            f(r)
         }
-        _ => {}
-    }
+    });
 }
 
 /// Visit every function name in an expression.
 pub fn for_each_func(e: &Expr, f: &mut dyn FnMut(&str)) {
-    match e {
-        Expr::Func(n, a) => {
-            f(n);
-            a.iter().for_each(|x| for_each_func(x, f));
+    walk(e, &mut |x| {
+        if let Expr::Func(n, _) = x {
+            f(n)
         }
-        Expr::Neg(x) | Expr::Pos(x) | Expr::Pct(x) => for_each_func(x, f),
-        Expr::Bin(_, a, b) => {
-            for_each_func(a, f);
-            for_each_func(b, f);
-        }
-        Expr::Array(rows) => rows.iter().flatten().for_each(|x| for_each_func(x, f)),
-        _ => {}
-    }
+    });
 }
 
 #[cfg(test)]
@@ -1275,6 +1428,52 @@ mod tests {
         assert!(parse("{1,2;3}").is_err());
         assert!(parse("Table1[Col]").is_err());
         assert!(parse("1 2").is_err());
+    }
+
+    #[test]
+    fn lambda_syntax() {
+        let file = |s: &str| to_string(&parse(s).unwrap(), true);
+        // Called at once, also when the result is called again.
+        assert_eq!(rt("LAMBDA(x,x*2)(5)"), "LAMBDA(x,x*2)(5)");
+        assert!(matches!(parse("LAMBDA(x,x*2)(5)").unwrap(), Expr::Call(..)));
+        assert_eq!(rt("LAMBDA(x,LAMBDA(y,x+y))(1)(2)"), "LAMBDA(x,LAMBDA(y,x+y))(1)(2)");
+        assert_eq!(rt("LAMBDA(42)()"), "LAMBDA(42)()");
+        assert!(parse("LAMBDA(x,x) (5)").is_err());
+        // As Excel stores them: _xlfn. on the functions, _xlpm. on every
+        // use of a parameter, also a parameter that is called.
+        assert_eq!(file("LAMBDA(x,x*2)(5)"), "_xlfn.LAMBDA(_xlpm.x,_xlpm.x*2)(5)");
+        assert_eq!(file("LET(f,LAMBDA(x,x+1),f(3))"), "_xlfn.LET(_xlpm.f,_xlfn.LAMBDA(_xlpm.x,_xlpm.x+1),_xlpm.f(3))");
+        assert_eq!(file("MAP(A1:A3,LAMBDA(a,a*2))"), "_xlfn.MAP(A1:A3,_xlfn.LAMBDA(_xlpm.a,_xlpm.a*2))");
+        assert_eq!(
+            file("REDUCE(,A1:A3,LAMBDA(acc,v,acc+v))+SCAN(0,A1:A3,LAMBDA(a,b,a+b))"),
+            "_xlfn.REDUCE(,A1:A3,_xlfn.LAMBDA(_xlpm.acc,_xlpm.v,_xlpm.acc+_xlpm.v))+_xlfn.SCAN(0,A1:A3,_xlfn.LAMBDA(_xlpm.a,_xlpm.b,_xlpm.a+_xlpm.b))"
+        );
+        assert_eq!(file("BYROW(A1:B2,LAMBDA(r,SUM(r)))"), "_xlfn.BYROW(A1:B2,_xlfn.LAMBDA(_xlpm.r,SUM(_xlpm.r)))");
+        assert_eq!(file("BYCOL(A1:B2,LAMBDA(c,MAX(c)))"), "_xlfn.BYCOL(A1:B2,_xlfn.LAMBDA(_xlpm.c,MAX(_xlpm.c)))");
+        assert_eq!(file("MAKEARRAY(2,2,LAMBDA(r,c,r*c))"), "_xlfn.MAKEARRAY(2,2,_xlfn.LAMBDA(_xlpm.r,_xlpm.c,_xlpm.r*_xlpm.c))");
+        assert_eq!(file("LAMBDA(x,y,ISOMITTED(y))(1,)"), "_xlfn.LAMBDA(_xlpm.x,_xlpm.y,_xlfn.ISOMITTED(_xlpm.y))(1,)");
+        // Parameters are in scope inside their LAMBDA only.
+        assert_eq!(file("LAMBDA(x,x)(1)+x"), "_xlfn.LAMBDA(_xlpm.x,_xlpm.x)(1)+x");
+        // A parameter named like a function does not take over the function.
+        assert_eq!(file("LET(sum,5,SUM(sum,1))"), "_xlfn.LET(_xlpm.sum,5,SUM(_xlpm.sum,1))");
+        // Read back from the file form.
+        assert_eq!(rt("_xlfn.LET(_xlpm.f,_xlfn.LAMBDA(_xlpm.x,_xlpm.x+1),_xlpm.f(3))"), "LET(f,LAMBDA(x,x+1),f(3))");
+        // Names that are not Excel functions keep their case; functions are upper case.
+        assert_eq!(rt("myFunc(1)+sum(2)+lambda(x,x)(3)"), "myFunc(1)+SUM(2)+LAMBDA(x,x)(3)");
+    }
+
+    #[test]
+    fn lambda_parameters() {
+        for bad in ["LAMBDA(A1,1)", "LAMBDA(x,x,1)", "LAMBDA(x,X,1)", "LAMBDA(a.b,1)", "LAMBDA(1,2)", "LAMBDA(\"x\",1)", "LAMBDA(TRUE,1)", "LAMBDA(RC,1)", "LAMBDA(R1C1,1)", "LAMBDA()", "LAMBDA(,1)", "LAMBDA(Sheet1!x,1)", "1+LAMBDA(x,LAMBDA(x1,y,A2,1))(1)"] {
+            assert!(parse_entered(bad).is_err(), "{bad}");
+        }
+        for good in ["LAMBDA(x,y,x+y)(1,)", "LAMBDA(r,c,r*c)", "LAMBDA(_a,\\b,c2d,x?,1)", "LAMBDA(1)", "LAMBDA(rate,cost,rate*cost)"] {
+            assert!(parse_entered(good).is_ok(), "{good}");
+        }
+        let many: Vec<String> = (0..254).map(|i| format!("p_{i}")).collect();
+        assert!(parse_entered(&format!("LAMBDA({},1)", many.join(","))).is_err());
+        assert!(parse_entered(&format!("LAMBDA({},1)", many[..253].join(","))).is_ok());
+        assert!(valid_param_name("x") && valid_param_name("Total_2") && !valid_param_name("XFD1") && !valid_param_name("R2C3") && !valid_param_name("rc"));
     }
 
     #[test]

@@ -10,7 +10,7 @@ Notes for coding agents working on this repository. For *using* tinyoffice from 
 | `src/app.rs` | Command-line logic (`run(host, args) -> exit code`) and the `spec` text. |
 | `src/main.rs` | Native host: files (atomic writes), stdout, clock, system fonts, MCP stdio loop. |
 | `src/mcp.rs` | MCP server: 5 tools mapped onto CLI commands. |
-| `src/formula/` | Formula parser, evaluator and the 295 functions (`functions.rs` lists them). |
+| `src/formula/` | Formula parser, evaluator and the 303 functions (`functions.rs` lists them). |
 | `src/sheet/` | Workbook model, xlsx/csv read and write, number formats, dates, JSON spec. |
 | `src/docx/` | Word model, reader, writer, Markdown in/out, template fill and structural edits. |
 | `src/pptx/` | PowerPoint model, reader (layout/master/theme inheritance, table styles), writer, slide edits (`slides.rs`), renderer. |

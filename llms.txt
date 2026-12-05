@@ -1,6 +1,6 @@
 # tinyoffice
 
-> One small binary (and an npm package) that reads, creates, edits and renders Word (.docx), Excel (.xlsx, .csv) and PowerPoint (.pptx) files, with a spreadsheet formula engine of 295 functions. Output to PDF, PNG and SVG. No office suite, no network, no native dependencies.
+> One small binary (and an npm package) that reads, creates, edits and renders Word (.docx), Excel (.xlsx, .csv) and PowerPoint (.pptx) files, with a spreadsheet formula engine of 303 functions (including LAMBDA). Output to PDF, PNG and SVG. No office suite, no network, no native dependencies.
 
 Run `tinyoffice spec` for the complete command reference (under 600 tokens). Inputs are never modified unless `--in-place` is given. Exit codes: 0 ok, 1 error, 2 usage, 3 `diff` found differences.
 

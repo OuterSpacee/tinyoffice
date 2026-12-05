@@ -4,41 +4,41 @@
 
 ![Documents rendered by tinyoffice: an invoice, a report with a chart, a slide and a spreadsheet](docs/hero.png)
 
-tinyoffice is a small headless office-document engine written in pure Rust. It reads and writes `.docx`, `.xlsx` and `.pptx`, recalculates spreadsheets with its own formula engine (295 functions, dynamic arrays that spill), and renders documents, sheets and slides to PDF, PNG and SVG. It is a single binary with no runtime dependencies, an npm package built from the same code as WebAssembly, and an MCP server. It is meant for the jobs people otherwise script against a headless office suite: turn Markdown into a Word report, fill a contract template, recalculate a model after changing an input, export a deck to PDF, diff two versions of a document.
+tinyoffice is a small headless office-document engine written in pure Rust. It reads and writes `.docx`, `.xlsx` and `.pptx`, recalculates spreadsheets with its own formula engine (303 functions, dynamic arrays that spill, LAMBDA), and renders documents, sheets and slides to PDF, PNG and SVG. It is a single binary with no runtime dependencies, an npm package built from the same code as WebAssembly, and an MCP server. It is meant for the jobs people otherwise script against a headless office suite: turn Markdown into a Word report, fill a contract template, recalculate a model after changing an input, export a deck to PDF, diff two versions of a document.
 
 Every image above is a page that tinyoffice rendered from the files in [examples/](examples/).
 
 | Measured on one Windows 11 machine ([bench/results.md](bench/results.md)) | tinyoffice | Python libraries |
 |---|---|---|
-| Size on disk | 1.51 MiB binary (WebAssembly: 1.42 MiB, 0.54 MiB gzipped) | 32.6 MiB for openpyxl, python-docx, python-pptx and their dependencies (lxml, Pillow, XlsxWriter) |
-| Recalculate a workbook with 8,006 formulas | **78 ms** (whole process) | pycel 9.5 s, formulas 17.5 s (in-process) |
-| Read a 50,000-row `.xlsx` | **0.60 s** (to CSV) | openpyxl 0.87 s (read-only mode) |
-| `.docx` to plain text | 28 ms | python-docx 33 ms |
+| Size on disk | 1.54 MiB binary (WebAssembly: 1.43 MiB, 0.54 MiB gzipped) | 32.6 MiB for openpyxl, python-docx, python-pptx and their dependencies (lxml, Pillow, XlsxWriter) |
+| Recalculate a workbook with 8,006 formulas | **83 ms** (whole process) | pycel 8.5 s, formulas 16.1 s (in-process) |
+| Read a 50,000-row `.xlsx` | **0.60 s** (to CSV) | openpyxl 0.88 s (read-only mode) |
+| `.docx` to plain text | 28 ms | python-docx 29 ms |
 | Render to PDF / PNG / SVG | yes | not in these packages |
-| Formula results agree with an independent engine | 840 of 896 corpus formulas; the other 56, and 10 `LET` formulas neither engine supports, checked against Microsoft's documentation or against Excel itself | |
+| Formula results agree with an independent engine | 856 of 917 corpus formulas; the other 61, and 14 formulas neither engine supports (`LET`, `ISOMITTED`), checked against Microsoft's documentation or against Excel itself | |
 
 | Checked in the real programs on the same machine | Microsoft Office 2021 ([bench/office.md](bench/office.md)) | LibreOffice 26.8 ([bench/libreoffice.md](bench/libreoffice.md)) |
 |---|---|---|
-| Every example and benchmark output (20 files) | all open in Word, Excel and PowerPoint without a repair prompt | all load and print (LibreOffice does not say when it repairs a file) |
-| Cell values after the program recalculates 7 workbooks | all 228,264 comparable cells equal; 6 more use `SORTBY`, which Excel 2021 does not have | 228,269 of 228,270 equal; 1 uses a spill reference (`H2#`), which LibreOffice does not read |
-| Formula corpus (934 formulas), calculated by the program | 855 equal, none different; 71 use functions Excel 2021 does not have, 4 are refused by Excel and tinyoffice alike, 2 agree to 7 digits, 2 are blocked spills | 850 equal, 2 blocked spills alike; in all 72 where LibreOffice gives another value or error code, Excel gives tinyoffice's |
-| The 71 formulas Excel 2021 cannot calculate (dynamic arrays, `LET`, `XLOOKUP`, ...) | | 67 equal; 4 use what LibreOffice does not have either (`VALUETOTEXT`, a nested `LET`) |
+| Every example and benchmark output (21 files) | all open in Word, Excel and PowerPoint without a repair prompt | all load and print (LibreOffice does not say when it repairs a file) |
+| Cell values after the program recalculates 8 workbooks | all 228,283 comparable cells equal; 25 more use `SORTBY` or `LAMBDA`, which Excel 2021 does not have | 228,288 of 228,308 equal; 1 uses a spill reference (`H2#`), which LibreOffice does not read, and 19 come from `LAMBDA` formulas, which LibreOffice does not calculate |
+| Formula corpus (959 formulas), calculated by the program | 855 equal, none different; 96 use functions Excel 2021 does not have, 4 are refused by Excel and tinyoffice alike, 2 agree to 7 digits, 2 are blocked spills | 850 equal, 2 blocked spills alike; of the 79 where LibreOffice gives another value or error code, Excel gives tinyoffice's in 72, and the other 7 use `LAMBDA`, which neither program calculates |
+| The 96 formulas Excel 2021 cannot calculate (dynamic arrays, `LET`, `LAMBDA`, `XLOOKUP`, ...) | | 67 equal; 29 use what LibreOffice does not have either (`LAMBDA` and the functions that take one, `VALUETOTEXT`, a nested `LET`) |
 | Formula text as stored in the file | 858 of 858 the same as Excel writes it | |
 | Where lines and page breaks fall | a 60-section report breaks at the same line as in Word on all 18 pages; every baseline within 0.9 pt | |
 
 | Export to PDF, same files, same machine | tinyoffice | Microsoft Office 2021 | LibreOffice 26.8 (headless) |
 |---|--:|--:|--:|
-| 60-section report (18 pages) | **56 ms** | Word: 4.0 s | 2.0 s |
-| Workbook with 8,006 formulas | **165 ms** | Excel: 2.2 s | 1.5 s |
-| 20-slide deck | **21 ms** | PowerPoint: 1.4 s | 1.2 s |
-| Size on disk | 1,587,200 bytes, 1 file | not measured | 733,873,922 bytes, 13,805 files |
+| 60-section report (18 pages) | **56 ms** | Word: 3.3 s | 1.9 s |
+| Workbook with 8,006 formulas | **164 ms** | Excel: 1.7 s | 1.5 s |
+| 20-slide deck | **21 ms** | PowerPoint: 1.0 s | 1.2 s |
+| Size on disk | 1,611,776 bytes, 1 file | not measured | 733,873,922 bytes, 13,805 files |
 
 tinyoffice and LibreOffice are timed as whole processes, one start per file. Office is timed inside its automation script: starting the application, opening the file and exporting, without the time to start the script. Office's times moved between runs of the script (Word 3.3 to 4.8 s, Excel 1.7 to 2.2 s, PowerPoint 1.0 to 1.4 s); the table has the run that is in `bench/office.md`. tinyoffice's times are from that run too; in the LibreOffice run they were 54, 163 and 20 ms.
 
 ## Features
 
 - **Word (.docx).** Read to Markdown (tables, lists, task lists, footnotes, images, comments and tracked changes as CriticMarkup) or an outline with paragraph numbers. Word's Title style becomes `title:` in the Markdown front matter, as pandoc does, so `#` is always Heading 1; converting that Markdown back gives the Title paragraph again. Create from Markdown or a JSON spec with headers, footers and page numbers (`"left | centre | right"` footers use tab stops). Left, centre, right and decimal tab stops, with dot leaders, are laid out when rendering. Edit a copy while keeping its formatting: replace text, fill `{{placeholders}}`, repeat table rows for arrays, insert and delete paragraphs (an inserted paragraph is body text unless you give a style, even next to a heading or a list item), add, delete and set table rows and cells.
-- **Excel (.xlsx, .csv).** Read values, formulas, number formats, defined names and styles. Create from a JSON spec. Set cells and recalculate: 295 functions, including XLOOKUP, FILTER, SORT, UNIQUE, SEQUENCE, LET, SUMIFS, INDEX/MATCH, OFFSET, INDIRECT, NPV, IRR, XIRR, PMT and the date and text functions. Array results spill into neighbouring cells as in Excel 365, with `#SPILL!` when a cell is in the way, `A1#` for a whole spill range, and recalculation that grows or shrinks spills when inputs change; they are saved as dynamic-array formulas (openpyxl reads them as array formulas with the spill range). Circular references are reported and their cells show 0, as in Excel with iteration off; unknown functions are reported, not hidden. Charts, conditional formats and data validation in an edited workbook are kept.
+- **Excel (.xlsx, .csv).** Read values, formulas, number formats, defined names and styles. Create from a JSON spec. Set cells and recalculate: 303 functions, including XLOOKUP, FILTER, SORT, UNIQUE, SEQUENCE, LET, LAMBDA (called in place, bound by LET, or defined as a workbook name, recursion included) with MAP, REDUCE, SCAN, BYROW, BYCOL, MAKEARRAY and ISOMITTED, SUMIFS, INDEX/MATCH, OFFSET, INDIRECT, NPV, IRR, XIRR, PMT and the date and text functions. Array results spill into neighbouring cells as in Excel 365, with `#SPILL!` when a cell is in the way, `A1#` for a whole spill range, and recalculation that grows or shrinks spills when inputs change; they are saved as dynamic-array formulas (openpyxl reads them as array formulas with the spill range). Circular references are reported and their cells show 0, as in Excel with iteration off; unknown functions are reported, not hidden. Charts, conditional formats and data validation in an edited workbook are kept.
 - **PowerPoint (.pptx).** Read slides, bullets, tables, charts and speaker notes, with layout, master and theme inheritance; tables are drawn with their table style (header row, banded rows, first column). Create decks from a Markdown outline or a JSON spec, with native, editable charts. Edit an existing deck: add a slide on one of its layouts, delete, duplicate (with notes and charts) and reorder slides, keeping the rest of the file as it was (PowerPoint sections follow); replace text and fill placeholders.
 - **Rendering.** Documents, sheets and slides to PDF (text stays selectable and searchable), PNG and SVG. The standard PDF fonts (Helvetica, Times, Courier) are built in; other scripts (Greek, Cyrillic, CJK, symbols) use system TrueType fonts, embedded as subsets.
 - **Charts.** Bar, horizontal bar, line, pie and scatter, from CSV or a sheet, to SVG, PNG or PDF.
@@ -153,7 +153,7 @@ tinyoffice.run(['chart', 'data.csv', 'chart.svg', '--title', 'Sales'], { files }
 fs.writeFileSync('chart.svg', files['chart.svg']);
 ```
 
-The package is the WebAssembly build (1.41 MiB, no native code, no install scripts) plus a small JavaScript wrapper.
+The package is the WebAssembly build (1.43 MiB, no native code, no install scripts) plus a small JavaScript wrapper.
 
 ## Where it runs
 
@@ -169,10 +169,10 @@ Characters outside Latin-1 are drawn with system fonts found in the usual font f
 ## What it does not do yet
 
 - **Old and other formats.** No `.doc`, `.xls`, `.ppt` (binary Office formats), no OpenDocument (`.odt`, `.ods`, `.odp`), no reading PDF.
-- **Office compatibility.** Written files are checked with independent readers (openpyxl, python-docx, python-pptx, pypdf, PyMuPDF) and opened in Microsoft Word, Excel and PowerPoint 2021 ([bench/office.md](bench/office.md)) and in LibreOffice 26.8 ([bench/libreoffice.md](bench/libreoffice.md)). That is one version of each on one Windows machine: Office 365, Office for Mac, Google Docs and Apple's programs were not tried. Excel 2021 has no dynamic arrays, so formulas that spill or use newer functions (`SEQUENCE`, `UNIQUE`, `SORTBY`, `XLOOKUP`, `LET` and others) could not be compared with Excel; 67 of the 71 such formulas in the corpus give the same value in LibreOffice, and the other 4 are checked against Microsoft's documentation only. LibreOffice does not read a reference to a whole spilled range (`H2#`) and shows `#NAME?` for it. A formula whose spill is blocked is saved with the value `#VALUE!` instead of `#SPILL!`, because older Excel treats a stored `#SPILL!` as a damaged file; it shows `#SPILL!` again when recalculated.
+- **Office compatibility.** Written files are checked with independent readers (openpyxl, python-docx, python-pptx, pypdf, PyMuPDF) and opened in Microsoft Word, Excel and PowerPoint 2021 ([bench/office.md](bench/office.md)) and in LibreOffice 26.8 ([bench/libreoffice.md](bench/libreoffice.md)). That is one version of each on one Windows machine: Office 365, Office for Mac, Google Docs and Apple's programs were not tried. Excel 2021 has no dynamic arrays, so formulas that spill or use newer functions (`SEQUENCE`, `UNIQUE`, `SORTBY`, `XLOOKUP`, `LET`, `LAMBDA` and others) could not be compared with Excel; 67 of the 96 such formulas in the corpus give the same value in LibreOffice, and the other 29 (25 of them `LAMBDA` formulas, which LibreOffice does not calculate either) are checked against Microsoft's documentation only. How Excel stores `LAMBDA` formulas in a file (`_xlfn.`, `_xlpm.`) follows Microsoft's file format; an Excel with `LAMBDA` was not available to compare with. LibreOffice does not read a reference to a whole spilled range (`H2#`) and shows `#NAME?` for it. A formula whose spill is blocked is saved with the value `#VALUE!` instead of `#SPILL!`, because older Excel treats a stored `#SPILL!` as a damaged file; it shows `#SPILL!` again when recalculated.
 - **Rendering.** For the example documents, text lines land within 1 pt of where Word puts them and pages break at the same lines. That was measured for Arial text, lists, tables, a picture and footnotes; other fonts are drawn with the nearest available one, and charts, slides and sheets follow tinyoffice's own drawing, not a pixel match of Office's.
 - **Layout.** No hyphenation, no right-to-left or complex-script shaping (Arabic, Hebrew, Indic), no floating text boxes or wrap-around images, no column sections. Bar tab stops are ignored.
-- **Spreadsheets.** No `LAMBDA` (nor `MAP`, `REDUCE`, `BYROW` and the other functions that take one), `LINEST`/`TREND`, distribution functions beyond normal, exponential, Poisson and binomial, or pivot tables. No iterative calculation: circular cells show 0. Conditional formats are kept but not rendered.
+- **Spreadsheets.** No `LINEST`/`TREND`, distribution functions beyond normal, exponential, Poisson and binomial, or pivot tables. A `LAMBDA` takes exactly as many arguments as it has parameters (leave one empty, `f(1,)`, for `ISOMITTED`); recursion stops at 1024 nested calls with `#NUM!` (Microsoft documents the error but not the limit). No iterative calculation: circular cells show 0. Conditional formats are kept but not rendered.
 - **PowerPoint.** A slide added to an existing deck has a title and bullet text; for pictures, tables or charts build the deck from Markdown or JSON. No animations, transitions, SmartArt rendering or embedded video. Table styles defined in the file are drawn; of the built-in styles that are not, the "Medium Style 2" family (PowerPoint's default) is drawn as such and others are drawn like it.
 
 ## Docs
@@ -195,20 +195,20 @@ Measured by [bench/bench.py](bench/bench.py) on one Windows 11 x64 machine (Inte
 
 | Task | Native | Node + WebAssembly |
 |---|--:|--:|
-| Start-up (`tinyoffice spec`) | 5.9 ms | 53 ms |
-| Markdown → DOCX (60-section report) | 18 ms | |
-| DOCX → PDF (same report, 18 pages) | 56 ms | 140 ms |
-| DOCX → Markdown | 30 ms | |
-| DOCX → PNG (page 1, 96 dpi) | 158 ms | |
-| XLSX recalculation (2,000 rows, 8,006 formulas) | 78 ms | 176 ms |
+| Start-up (`tinyoffice spec`) | 6.2 ms | 53 ms |
+| Markdown → DOCX (60-section report) | 19 ms | |
+| DOCX → PDF (same report, 18 pages) | 55 ms | 140 ms |
+| DOCX → Markdown | 32 ms | |
+| DOCX → PNG (page 1, 96 dpi) | 169 ms | |
+| XLSX recalculation (2,000 rows, 8,006 formulas) | 83 ms | 182 ms |
 | XLSX → PDF (2,000 rows) | 164 ms | |
-| CSV → XLSX (50,000 rows) | 634 ms | |
+| CSV → XLSX (50,000 rows) | 622 ms | |
 | Markdown → PPTX (20 slides) | 19 ms | |
-| PPTX → PDF (20 slides) | 20 ms | |
+| PPTX → PDF (20 slides) | 21 ms | |
 
 The PDF written by the WebAssembly build is byte-identical to the native one. The Python timings in the table at the top come from `python bench/bench.py --compare` on the same inputs; they are measured in-process, so Python start-up is not counted against them. tinyoffice's recalculated values for that workbook were checked against pycel.
 
-**Formula engine.** The corpus in [tests/corpus](tests/corpus) has 934 formulas over typed test data. Each was also computed by two independent Python engines, `formulas` and `pycel`: tinyoffice agrees with `formulas` on 802 of the 884 it supports, with pycel on 479 of 534, and with at least one of them on 840 of 896. Where the engines disagree with each other or with tinyoffice, or support neither formula (the 10 `LET` cases), the expected value was checked against Microsoft's documentation of the function or read from Excel (127 reviewed cases, listed with notes in `overrides.tsv`; a note that starts with `excel:` is a value Excel gave). tinyoffice matches all 906 expected values. The whole corpus was then written to a workbook by tinyoffice and recalculated by Excel 2021: 855 of the 934 results are equal and none is different (the rest are listed in the table at the top and, one by one, in [bench/office_corpus.tsv](bench/office_corpus.tsv)). LibreOffice 26.8 recalculated the same workbook: 850 results are equal, among them 67 of the 71 that Excel 2021 cannot calculate, and wherever LibreOffice differs from tinyoffice, Excel gives tinyoffice's value ([bench/libreoffice_corpus.tsv](bench/libreoffice_corpus.tsv)). Doing this changed eight expected values where Excel disagreed with both Python engines or with our reading of the documentation. Spilling, `#SPILL!`, spill references and their recalculation are covered by the tests in `tests/sheet.rs`, and the saved form by `tests/readers.py` with openpyxl.
+**Formula engine.** The corpus in [tests/corpus](tests/corpus) has 959 formulas over typed test data. Each was also computed by two independent Python engines, `formulas` and `pycel`: tinyoffice agrees with `formulas` on 818 of the 905 it supports, with pycel on 479 of 534, and with at least one of them on 856 of 917. Where the engines disagree with each other or with tinyoffice, or support neither formula (the 12 `LET` cases and 2 with `ISOMITTED`), the expected value was checked against Microsoft's documentation of the function or read from Excel (152 reviewed cases, listed with notes in `overrides.tsv`; a note that starts with `excel:` is a value Excel gave). tinyoffice matches all 931 expected values. The whole corpus was then written to a workbook by tinyoffice and recalculated by Excel 2021: 855 of the 959 results are equal and none is different (the rest are listed in the table at the top and, one by one, in [bench/office_corpus.tsv](bench/office_corpus.tsv)). LibreOffice 26.8 recalculated the same workbook: 850 results are equal, among them 67 of the 96 that Excel 2021 cannot calculate, and wherever LibreOffice differs from tinyoffice and Excel calculates the formula, Excel gives tinyoffice's value ([bench/libreoffice_corpus.tsv](bench/libreoffice_corpus.tsv)). Doing this changed eight expected values where Excel disagreed with both Python engines or with our reading of the documentation. Spilling, `#SPILL!`, spill references and their recalculation are covered by the tests in `tests/sheet.rs`, and the saved form by `tests/readers.py` with openpyxl. `LAMBDA` (in cells, in LET and as workbook names, recursion and its limit, the helper functions and the stored `_xlfn.`/`_xlpm.` form, written and read back) is covered by `tests/lambda.rs` and the unit tests in `src/formula/fn_lambda.rs`.
 
 ## Contributing
 

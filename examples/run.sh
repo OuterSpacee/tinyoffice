@@ -23,6 +23,10 @@ step "2. Financial model: JSON -> XLSX, change inputs, recalculate, compare"
 "$T" get out/model-ranked.xlsx 'Model!H1:I6'
 "$T" diff out/model.xlsx out/model-upside.xlsx --json > out/model-diff.json || [ $? -eq 3 ]
 "$T" convert out/model-upside.xlsx out/model-upside.pdf --sheet Model --landscape
+# LAMBDA: functions defined as workbook names (one recursive), MAP, SCAN,
+# REDUCE, BYCOL and MAKEARRAY.
+"$T" convert financial-model/lambda.json out/model-lambda.xlsx
+"$T" get out/model-lambda.xlsx 'Plan!A1:F12'
 
 step "3. Chart from CSV data -> SVG and PNG"
 "$T" chart chart/sales.csv out/sales.svg --type line --title "Monthly units by region"

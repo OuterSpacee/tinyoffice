@@ -234,8 +234,20 @@ def compare_python(nf):
     return out
 
 
+def function_count():
+    """Number of spreadsheet functions: the names in `ALL` in src/formula/functions.rs."""
+    import re
+    src = open(os.path.join(ROOT, "src", "formula", "functions.rs"), encoding="utf-8").read()
+    body = src.split("pub const ALL: &[&str] = &[", 1)[1].split("];", 1)[0]
+    names = re.findall(r'"([A-Z0-9.]+)"', body)
+    assert len(names) == len(set(names)), "duplicate names in ALL"
+    return len(names)
+
+
 def write_results(res):
     lines = ["# Benchmark results", "", f"Machine: {platform.platform()}, {platform.processor() or platform.machine()}, Python {platform.python_version()}.", ""]
+    lines.append(f"Spreadsheet functions implemented: {function_count()} (the names in `ALL` in src/formula/functions.rs).")
+    lines.append("")
     lines.append(f"Native binary: {res['native_bytes']:,} bytes ({res['native_bytes'] / 1048576:.2f} MiB).")
     if "wasm_bytes" in res:
         lines.append(f"WebAssembly module: {res['wasm_bytes']:,} bytes ({res['wasm_bytes'] / 1048576:.2f} MiB), {res['wasm_gzip_bytes']:,} bytes gzipped.")

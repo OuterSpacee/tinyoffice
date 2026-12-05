@@ -22,6 +22,17 @@ const r = t.run(['eval', '=SUM(1,2,3)*2']);
 assert.strictEqual(r.code, 0);
 assert.strictEqual(r.stdout.trim(), '12');
 
+// LAMBDA, a helper that spills, and recursion through a defined name up to
+// the depth limit (#NUM! beyond it, not a stack overflow).
+assert.strictEqual(t.run(['eval', '=LAMBDA(x,x*2)(21)']).stdout.trim(), '42');
+assert.strictEqual(t.run(['eval', '=SUM(MAP(SEQUENCE(3),LAMBDA(v,v*v)))']).stdout.trim(), '14');
+const down = (n) => {
+  const book = t.convert(JSON.stringify({ sheets: [{ name: 'S', rows: [[`=Down(${n})`]] }], names: { Down: 'LAMBDA(n,IF(n=0,0,1+Down(n-1)))' } }), { from: 'json', to: 'xlsx' });
+  return Buffer.from(t.convert(book, { from: 'xlsx', to: 'csv' })).toString().trim();
+};
+assert.strictEqual(down(1000), '1000');
+assert.strictEqual(down(5000), '#NUM!');
+
 // Spreadsheet from a JSON spec on disk, then read back.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tinyoffice-'));
 const spec = path.join(dir, 'm.json');

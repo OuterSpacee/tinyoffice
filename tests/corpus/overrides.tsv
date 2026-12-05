@@ -126,3 +126,28 @@ PRODUCT(Data!B2:B3)	n:0.0	excel: measured in Excel 16.0.20326 by bench/office_ch
 ADDRESS(2,3,1,FALSE,"[Book1]Sheet1")	s:[Book1]Sheet1!R2C3	excel: measured in Excel 16.0.20326 by bench/office_check.py; no quotes when book and sheet names are plain
 TEXT(0.5,"# ?/?")	s: 1/2	excel: measured in Excel 16.0.20326 by bench/office_check.py; the place of the whole number stays, as a space
 VLOOKUP(1,1,1)	e:#N/A	excel: measured in Excel 16.0.20326 by bench/office_check.py; a single number is not a table
+LAMBDA(x,x*2)(5)	n:10.0	LAMBDA (Microsoft LAMBDA doc): called in the cell it is written in, value worked out by hand; `formulas` gives #VALUE! (no call of a LAMBDA in place), pycel fails
+LAMBDA(a,b,a^b)(2,10)	n:1024.0	LAMBDA (Microsoft LAMBDA doc): arguments bound to parameters in order, value worked out by hand; `formulas` gives #VALUE! (no call of a LAMBDA in place), pycel fails
+LET(f,LAMBDA(x,x+1),f(3))	n:4.0	LAMBDA (Microsoft LAMBDA and LET docs): a LAMBDA bound by LET and called by its name, value worked out by hand; neither engine implements LET
+LET(rate,0.1,tax,LAMBDA(v,v*rate),tax(Data!A2))	n:1.0	LAMBDA (Microsoft LAMBDA and LET docs): the LAMBDA uses a LET name defined before it, value worked out by hand; neither engine implements LET
+LAMBDA(x,y,x+y)(1)	e:#VALUE!	LAMBDA (Microsoft LAMBDA doc, Errors): an incorrect number of arguments gives #VALUE!; `formulas` gives 1
+LAMBDA(x,x)	e:#CALC!	LAMBDA (Microsoft LAMBDA doc, Errors): a LAMBDA in a cell that is not called gives #CALC!; `formulas` gives #VALUE!
+LAMBDA(x,y,IF(ISOMITTED(y),"Missing second argument",x+y))(1,)	s:Missing second argument	ISOMITTED (Microsoft ISOMITTED doc, example 1): the second argument is left empty; `formulas` lacks ISOMITTED
+LAMBDA(x,y,IF(ISOMITTED(y),"Missing second argument",x+y))(1,2)	n:3.0	ISOMITTED (Microsoft ISOMITTED doc, example 1 with both arguments given): value worked out by hand; `formulas` lacks ISOMITTED
+SUM(MAP(Data!A2:A11,LAMBDA(a,IF(a>4,a*a,a))))	n:15524.5	MAP (Microsoft MAP doc, example 1 on the corpus data): values above 4 squared, then summed by hand; `formulas` agrees
+INDEX(MAP({1,2,3},{10,20,30},LAMBDA(a,b,a*b)),3)	n:90.0	MAP (Microsoft MAP doc): one parameter per array, elements paired by position; worked out by hand; `formulas` agrees
+MAP({1,2},LAMBDA(a,b,a+b))	e:#VALUE!	MAP (Microsoft MAP doc, Errors): a LAMBDA with the wrong number of parameters gives #VALUE!
+REDUCE(,Data!A2:A11,LAMBDA(a,b,a+b^2))	n:15540.25	REDUCE (Microsoft REDUCE doc, example 1 on the corpus data): sum of the squares, the empty initial value counts as 0; worked out by hand; `formulas` agrees
+REDUCE(1,Data!E2:E11,LAMBDA(a,b,IF(b>5,a*b,a)))	n:30240.0	REDUCE (Microsoft REDUCE doc, example 2 with 5 as the threshold): product of 7, 9, 6, 8 and 10 worked out by hand; `formulas` agrees
+REDUCE(0,Data!E2:E11,LAMBDA(a,n,IF(ISEVEN(n),1+a,a)))	n:5.0	REDUCE (Microsoft REDUCE doc, example 3 on the corpus data): count of the even values 2, 4, 6, 8, 10; `formulas` agrees
+REDUCE(0,{1,2},LAMBDA(a,a))	e:#VALUE!	REDUCE (Microsoft REDUCE doc, Errors): a LAMBDA with the wrong number of parameters gives #VALUE!
+INDEX(SCAN(1,{1,2,3;4,5,6},LAMBDA(a,b,a*b)),2,3)	n:720.0	SCAN (Microsoft SCAN doc, example 1 with the doc's 1 to 6): the running product ends at 6! = 720
+INDEX(SCAN("",{"a","b","c";"d","e","f"},LAMBDA(a,b,a&b)),2,2)	s:abcde	SCAN (Microsoft SCAN doc, example 2): running concatenation in row-major order, fifth element
+SUM(BYROW({1,2,3;4,5,6},LAMBDA(r,MAX(r))))	n:9.0	BYROW (Microsoft BYROW doc, example 1 with 1 to 6): row maxima 3 and 6
+INDEX(BYROW({1,2,3;4,5,6},LAMBDA(r,SUMSQ(r))),2)	n:77.0	BYROW (Microsoft BYROW doc, example 2 with 1 to 6): 16+25+36
+SUM(BYCOL({1,2,3;4,5,6},LAMBDA(c,MAX(c))))	n:15.0	BYCOL (Microsoft BYCOL doc, example 1 with 1 to 6): column maxima 4, 5 and 6
+INDEX(BYCOL({1,2,3;4,5,6},LAMBDA(c,SUMSQ(c))),1,3)	n:45.0	BYCOL (Microsoft BYCOL doc, example 2 with 1 to 6): 9+36
+BYROW({1,2;3,4},5)	e:#CALC!	BYROW (Microsoft BYROW doc, Errors): not providing a LAMBDA gives #CALC!; `formulas` gives #VALUE!
+SUM(BYROW(Data!A2:B11,LAMBDA(r,COUNT(r))))	n:10.0	BYROW (Microsoft BYROW doc): each row of the range has one number and one name; worked out by hand
+SUM(MAKEARRAY(3,3,LAMBDA(r,c,r*c)))	n:36.0	MAKEARRAY (Microsoft MAKEARRAY doc, example 1): the 3 by 3 multiplication table sums to 6*6
+MAKEARRAY(0,3,LAMBDA(r,c,r*c))	e:#VALUE!	MAKEARRAY (Microsoft MAKEARRAY doc, Errors): a row count below 1 gives #VALUE!

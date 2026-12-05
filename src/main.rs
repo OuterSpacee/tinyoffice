@@ -161,8 +161,27 @@ fn mcp() -> i32 {
     }
 }
 
+/// Stack for the work thread: deep LAMBDA recursion needs more than the
+/// main thread's (1 MiB on Windows). Only touched pages are committed.
+const STACK: usize = 256 << 20;
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let code = if args.first().map(String::as_str) == Some("mcp") { mcp() } else { run(&Native, &args) };
+    fn work(args: &[String]) -> i32 {
+        if args.first().map(String::as_str) == Some("mcp") {
+            mcp()
+        } else {
+            run(&Native, args)
+        }
+    }
+    let a = args.clone();
+    let code = match std::thread::Builder::new().stack_size(STACK).spawn(move || {
+        tinyoffice::formula::set_stack_budget(STACK - (16 << 20));
+        work(&a)
+    }) {
+        Ok(t) => t.join().unwrap_or(1),
+        // No thread: work on the main thread with the default budget.
+        Err(_) => work(&args),
+    };
     std::process::exit(code);
 }

@@ -1,8 +1,8 @@
 //! Function dispatch, argument helpers, logical and information functions.
 
-use super::eval::{dims, elem, to_bool, to_num, to_text, Area, Arr, Ctx, R, V};
+use super::eval::{dims, elem, to_bool, to_num, to_text, Area, Arr, Binding, Ctx, Lambda, R, V};
 use super::parse::{Expr, XlError};
-use super::{fn_date, fn_fin, fn_lookup, fn_math, fn_text};
+use super::{fn_date, fn_fin, fn_lambda, fn_lookup, fn_math, fn_text};
 use std::rc::Rc;
 
 pub type SFn = fn(&mut Ctx, &[V]) -> R;
@@ -34,6 +34,8 @@ pub fn names() -> Vec<&'static str> {
 pub const ALL: &[&str] = &[
     // logical
     "IF", "IFS", "IFERROR", "IFNA", "AND", "OR", "XOR", "NOT", "TRUE", "FALSE", "SWITCH", "CHOOSE", "LET",
+    // LAMBDA and the functions that take one
+    "LAMBDA", "MAP", "REDUCE", "SCAN", "BYROW", "BYCOL", "MAKEARRAY", "ISOMITTED",
     // information
     "ISBLANK", "ISNUMBER", "ISTEXT", "ISNONTEXT", "ISLOGICAL", "ISERROR", "ISERR", "ISNA", "ISEVEN", "ISODD",
     "ISREF", "ISFORMULA", "N", "T", "NA", "TYPE", "ERROR.TYPE",
@@ -91,6 +93,9 @@ pub fn lookup(name: &str) -> Option<Def> {
         "SWITCH" => d(3, N, C(f_switch)),
         "CHOOSE" => d(2, N, C(f_choose)),
         "LET" => d(3, N, C(f_let)),
+        "LAMBDA" => d(1, N, C(f_lambda)),
+        "ISOMITTED" => d(1, 1, C(f_isomitted)),
+        "MAP" | "REDUCE" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY" => fn_lambda::lookup(name),
         // `A1#` (the spill range of A1) is stored in files as ANCHORARRAY(A1).
         "ANCHORARRAY" => d(1, 1, C(f_anchorarray)),
         // information
@@ -143,13 +148,39 @@ fn f_let(ctx: &mut Ctx, args: &[Expr]) -> R {
             }
         };
         let v = ctx.eval(&pair[1]);
-        ctx.let_scope.push((name, v));
+        ctx.let_scope.push(Binding { name, value: v, omitted: false });
     }
     if result.is_ok() {
         result = Ok(ctx.eval(&args[args.len() - 1]));
     }
     ctx.let_scope.truncate(base);
     result
+}
+
+/// LAMBDA([parameter1, ...,] calculation): a function value. Parameters
+/// that Excel would refuse (cell references, names with a period, a name
+/// used twice, more than 253) give #VALUE!.
+fn f_lambda(ctx: &mut Ctx, args: &[Expr]) -> R {
+    if super::parse::lambda_params_error(args).is_some() {
+        return Err(XlError::Value);
+    }
+    let params = args[..args.len() - 1]
+        .iter()
+        .map(|p| match p {
+            Expr::Name(None, n) => n.clone(),
+            _ => String::new(),
+        })
+        .collect();
+    Ok(V::Lambda(Rc::new(Lambda { params, body: args[args.len() - 1].clone(), scope: ctx.let_scope.clone() })))
+}
+
+/// ISOMITTED(argument): TRUE for a LAMBDA parameter whose argument was left
+/// empty in the call.
+fn f_isomitted(ctx: &mut Ctx, args: &[Expr]) -> R {
+    Ok(V::Bool(match &args[0] {
+        Expr::Name(None, n) => ctx.binding(n).is_some_and(|b| b.omitted),
+        _ => false,
+    }))
 }
 
 fn f_anchorarray(ctx: &mut Ctx, args: &[Expr]) -> R {
@@ -167,6 +198,10 @@ pub fn call(ctx: &mut Ctx, name: &str, args: &[Expr]) -> R {
     let def = match lookup(name) {
         Some(d) => d,
         None => {
+            // A LAMBDA held by a LET name, a parameter or a defined name.
+            if let Some(r) = ctx.call_named(name, args) {
+                return r;
+            }
             ctx.unknown.insert(name.to_string());
             return Err(XlError::Name);
         }

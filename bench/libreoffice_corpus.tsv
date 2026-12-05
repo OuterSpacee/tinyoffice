@@ -933,3 +933,28 @@ row	formula	tinyoffice	libreoffice	result	in Excel (bench/office_corpus.tsv)
 933	LET(r,FILTER(Data!A2:A11,Data!A2:A11>20),ROWS(r))	n:4.0	n:4.0	agree	not in this Excel
 934	LET(rate,0.05/12,n,360,PMT(rate,n,-250000))	n:1342.0540575303494	n:1342.05405753035	agree	not in this Excel
 935	LET(x,Data!A2:A11,MAX(x)-MIN(x))	n:103.0	n:103.0	agree	not in this Excel
+936	LAMBDA(x,x*2)(5)	n:10.0	e:Err:509	differ	not in this Excel
+937	LAMBDA(a,b,a^b)(2,10)	n:1024.0	e:Err:509	differ	not in this Excel
+938	LET(f,LAMBDA(x,x+1),f(3))	n:4.0	e:Err:509	differ	not in this Excel
+939	LET(rate,0.1,tax,LAMBDA(v,v*rate),tax(Data!A2))	n:1.0	e:Err:509	differ	not in this Excel
+940	LAMBDA(x,y,x+y)(1)	e:#VALUE!	e:Err:509	error	not in this Excel
+941	LAMBDA(x,x)	e:#VALUE!	e:#NAME?	name	not in this Excel
+942	LAMBDA(x,y,IF(ISOMITTED(y),"Missing second argument",x+y))(1,)	s:Missing second argument	e:Err:509	differ	not in this Excel
+943	LAMBDA(x,y,IF(ISOMITTED(y),"Missing second argument",x+y))(1,2)	n:3.0	e:Err:509	differ	not in this Excel
+944	SUM(MAP(Data!A2:A11,LAMBDA(a,IF(a>4,a*a,a))))	n:15524.5	e:#NAME?	name	not in this Excel
+945	INDEX(MAP({1,2,3},{10,20,30},LAMBDA(a,b,a*b)),3)	n:90.0	e:#NAME?	name	not in this Excel
+946	MAP({1,2},LAMBDA(a,b,a+b))	e:#VALUE!	e:#NAME?	name	not in this Excel
+947	REDUCE(,Data!A2:A11,LAMBDA(a,b,a+b^2))	n:15540.25	e:#NAME?	name	not in this Excel
+948	REDUCE(1,Data!E2:E11,LAMBDA(a,b,IF(b>5,a*b,a)))	n:30240.0	e:#NAME?	name	not in this Excel
+949	REDUCE(0,Data!E2:E11,LAMBDA(a,n,IF(ISEVEN(n),1+a,a)))	n:5.0	e:#NAME?	name	not in this Excel
+950	REDUCE(0,{1,2},LAMBDA(a,a))	e:#VALUE!	e:#NAME?	name	not in this Excel
+951	INDEX(SCAN(1,{1,2,3;4,5,6},LAMBDA(a,b,a*b)),2,3)	n:720.0	e:#NAME?	name	not in this Excel
+952	INDEX(SCAN("",{"a","b","c";"d","e","f"},LAMBDA(a,b,a&b)),2,2)	s:abcde	e:#NAME?	name	not in this Excel
+953	SUM(BYROW({1,2,3;4,5,6},LAMBDA(r,MAX(r))))	n:9.0	e:#NAME?	name	not in this Excel
+954	INDEX(BYROW({1,2,3;4,5,6},LAMBDA(r,SUMSQ(r))),2)	n:77.0	e:#NAME?	name	not in this Excel
+955	SUM(BYCOL({1,2,3;4,5,6},LAMBDA(c,MAX(c))))	n:15.0	e:#NAME?	name	not in this Excel
+956	INDEX(BYCOL({1,2,3;4,5,6},LAMBDA(c,SUMSQ(c))),1,3)	n:45.0	e:#NAME?	name	not in this Excel
+957	BYROW({1,2;3,4},5)	e:#VALUE!	e:#NAME?	name	not in this Excel
+958	SUM(BYROW(Data!A2:B11,LAMBDA(r,COUNT(r))))	n:10.0	e:#NAME?	name	not in this Excel
+959	SUM(MAKEARRAY(3,3,LAMBDA(r,c,r*c)))	n:36.0	e:#NAME?	name	not in this Excel
+960	MAKEARRAY(0,3,LAMBDA(r,c,r*c))	e:#VALUE!	e:#NAME?	name	not in this Excel

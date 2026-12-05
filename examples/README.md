@@ -10,7 +10,7 @@ bash examples/run.sh          # outputs go to examples/out/
 | # | Folder | What it shows | Commands |
 |---|---|---|---|
 | 1 | [invoice](invoice/) | A document from a JSON spec: header block, line-item table, totals, footer with page numbers | `convert invoice.json invoice.pdf` (also `.docx`, `.png`) |
-| 2 | [financial-model](financial-model/) | A two-sheet model with cross-sheet formulas, a defined name (`Growth`), NPV and number formats; change inputs and recalculate; diff the two versions; a dynamic array (`SORTBY`) that spills, read through `H2#` | `convert`, `get`, `set`, `diff --json`, `convert --sheet Model --landscape` |
+| 2 | [financial-model](financial-model/) | A two-sheet model with cross-sheet formulas, a defined name (`Growth`), NPV and number formats; change inputs and recalculate; diff the two versions; a dynamic array (`SORTBY`) that spills, read through `H2#`; a second workbook (`lambda.json`) with functions defined by `LAMBDA` as names, one recursive, and `MAP`, `SCAN`, `REDUCE`, `BYCOL`, `MAKEARRAY` | `convert`, `get`, `set`, `diff --json`, `convert --sheet Model --landscape` |
 | 3 | [chart](chart/) | Line and bar charts from a CSV | `chart sales.csv sales.svg --type line` |
 | 4 | [report](report/) | Markdown with front matter, a list, a footnote, a table and the chart image, to Word and PDF | `convert report.md report.docx`, `convert report.docx report.pdf`, `inspect` |
 | 5 | [template](template/) | An offer letter with `{{placeholders}}` and a table row repeated once per item | `edit offer-template.docx -o offer.docx --fill data.json` |

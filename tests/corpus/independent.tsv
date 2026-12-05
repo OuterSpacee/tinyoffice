@@ -933,3 +933,28 @@ row	formula	formulas	pycel
 933	LET(r,FILTER(Data!A2:A11,Data!A2:A11>20),ROWS(r))	x:unsupported	x:UnknownFunction
 934	LET(rate,0.05/12,n,360,PMT(rate,n,-250000))	x:unsupported	x:UnknownFunction
 935	LET(x,Data!A2:A11,MAX(x)-MIN(x))	x:unsupported	x:UnknownFunction
+936	LAMBDA(x,x*2)(5)	e:#VALUE!	x:AssertionError
+937	LAMBDA(a,b,a^b)(2,10)	e:#VALUE!	x:AssertionError
+938	LET(f,LAMBDA(x,x+1),f(3))	x:unsupported	x:FormulaParserError
+939	LET(rate,0.1,tax,LAMBDA(v,v*rate),tax(Data!A2))	x:unsupported	x:FormulaParserError
+940	LAMBDA(x,y,x+y)(1)	n:1.0	x:AssertionError
+941	LAMBDA(x,x)	e:#VALUE!	x:FormulaParserError
+942	LAMBDA(x,y,IF(ISOMITTED(y),"Missing second argument",x+y))(1,)	e:#NAME?	x:FormulaParserError
+943	LAMBDA(x,y,IF(ISOMITTED(y),"Missing second argument",x+y))(1,2)	e:#NAME?	x:AssertionError
+944	SUM(MAP(Data!A2:A11,LAMBDA(a,IF(a>4,a*a,a))))	n:15524.5	x:TypeError
+945	INDEX(MAP({1,2,3},{10,20,30},LAMBDA(a,b,a*b)),3)	n:90.0	x:TypeError
+946	MAP({1,2},LAMBDA(a,b,a+b))	e:#VALUE!	x:TypeError
+947	REDUCE(,Data!A2:A11,LAMBDA(a,b,a+b^2))	n:15540.25	x:FormulaParserError
+948	REDUCE(1,Data!E2:E11,LAMBDA(a,b,IF(b>5,a*b,a)))	n:30240.0	x:FormulaParserError
+949	REDUCE(0,Data!E2:E11,LAMBDA(a,n,IF(ISEVEN(n),1+a,a)))	n:5.0	x:FormulaParserError
+950	REDUCE(0,{1,2},LAMBDA(a,a))	e:#VALUE!	x:FormulaParserError
+951	INDEX(SCAN(1,{1,2,3;4,5,6},LAMBDA(a,b,a*b)),2,3)	n:720.0	x:FormulaParserError
+952	INDEX(SCAN("",{"a","b","c";"d","e","f"},LAMBDA(a,b,a&b)),2,2)	s:abcde	x:FormulaParserError
+953	SUM(BYROW({1,2,3;4,5,6},LAMBDA(r,MAX(r))))	n:9.0	x:FormulaParserError
+954	INDEX(BYROW({1,2,3;4,5,6},LAMBDA(r,SUMSQ(r))),2)	n:77.0	x:FormulaParserError
+955	SUM(BYCOL({1,2,3;4,5,6},LAMBDA(c,MAX(c))))	n:15.0	x:FormulaParserError
+956	INDEX(BYCOL({1,2,3;4,5,6},LAMBDA(c,SUMSQ(c))),1,3)	n:45.0	x:FormulaParserError
+957	BYROW({1,2;3,4},5)	e:#VALUE!	x:UnknownFunction
+958	SUM(BYROW(Data!A2:B11,LAMBDA(r,COUNT(r))))	n:10.0	x:FormulaParserError
+959	SUM(MAKEARRAY(3,3,LAMBDA(r,c,r*c)))	n:36.0	x:FormulaParserError
+960	MAKEARRAY(0,3,LAMBDA(r,c,r*c))	e:#VALUE!	x:FormulaParserError

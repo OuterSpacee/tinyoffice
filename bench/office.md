@@ -20,6 +20,7 @@ Office would offer to repair is reported as an error instead of being opened.
 | examples/out/deck.pptx | yes | 5 slide(s), 0 native chart(s), 1 table(s), 1 picture(s) |
 | examples/out/invoice.docx | yes | 1 page(s), 58 paragraphs, 2 table(s), 0 picture(s) |
 | examples/out/mcp-status.docx | yes | 1 page(s), 3 paragraphs, 0 table(s), 0 picture(s) |
+| examples/out/model-lambda.xlsx | yes | 1 sheet(s), 38 cells, 19 formulas |
 | examples/out/model-ranked.xlsx | yes | 2 sheet(s), 67 cells, 39 formulas |
 | examples/out/model-upside.xlsx | yes | 2 sheet(s), 60 cells, 33 formulas |
 | examples/out/model.xlsx | yes | 2 sheet(s), 60 cells, 33 formulas |
@@ -35,7 +36,7 @@ Office would offer to repair is reported as an error instead of being opened.
 | bench/work/out.xlsx | yes | 1 sheet(s), 14,014 cells, 8,006 formulas |
 | bench/work/report.docx | yes | 18 page(s), 1742 paragraphs, 60 table(s), 0 picture(s) |
 
-20 of 20 files open without a repair prompt.
+21 of 21 files open without a repair prompt.
 
 Damaged copies, to show that the check can fail (`cut`: the main XML part is cut off half way;
 `bad`: an element the format does not allow is added to it or, for the deck, the first slide
@@ -65,6 +66,7 @@ compared with the value tinyoffice calculated: same kind, numbers equal to 1e-9 
 
 | Workbook | Sheets | Cells compared | Formulas | Different | `#NAME?` in Excel |
 |---|--:|--:|--:|--:|--:|
+| examples/out/model-lambda.xlsx | 1 | 38 | 19 | 0 | 19 |
 | examples/out/model-ranked.xlsx | 2 | 67 | 39 | 0 | 6 |
 | examples/out/model-upside.xlsx | 2 | 60 | 33 | 0 | 0 |
 | examples/out/model.xlsx | 2 | 60 | 33 | 0 | 0 |
@@ -78,7 +80,7 @@ or belongs to the spill range of one, so there is no Excel value to compare with
 
 ## Formula corpus: written by tinyoffice, recalculated by Excel
 
-tinyoffice entered the 934 formulas of `tests/corpus/cases.txt` into a workbook with the corpus data
+tinyoffice entered the 959 formulas of `tests/corpus/cases.txt` into a workbook with the corpus data
 sheets (`tinyoffice set`) and saved it with its own results. Excel opened that file, recalculated
 it from scratch, and each result was compared with tinyoffice's.
 
@@ -89,12 +91,12 @@ it from scratch, and each result was compared with tinyoffice's.
 | the result is an array that does not fit (see below) | 2 |
 | different value | 0 |
 | depends on the clock or on random numbers | 0 |
-| uses a function this Excel does not have | 71 |
+| uses a function this Excel does not have | 96 |
 | not accepted by tinyoffice (4 of them not accepted by Excel either, when typed) | 4 |
 
 All rows are in `bench/office_corpus.tsv`.
 
-Functions in the corpus that this Excel does not know (19): `CHOOSECOLS`, `CHOOSEROWS`, `DROP`, `HSTACK`, `LET`, `NOTAFUNCTION`, `SEQUENCE`, `SORTBY`, `TAKE`, `TEXTAFTER`, `TEXTBEFORE`, `TEXTSPLIT`, `TOCOL`, `TOROW`, `UNIQUE`, `VALUETOTEXT`, `VSTACK`, `XLOOKUP`, `XMATCH`.
+Functions in the corpus that this Excel does not know (29): `BYCOL`, `BYROW`, `CHOOSECOLS`, `CHOOSEROWS`, `DROP`, `F`, `HSTACK`, `ISOMITTED`, `LAMBDA`, `LET`, `MAKEARRAY`, `MAP`, `NOTAFUNCTION`, `REDUCE`, `SCAN`, `SEQUENCE`, `SORTBY`, `TAKE`, `TAX`, `TEXTAFTER`, `TEXTBEFORE`, `TEXTSPLIT`, `TOCOL`, `TOROW`, `UNIQUE`, `VALUETOTEXT`, `VSTACK`, `XLOOKUP`, `XMATCH`.
 
 It recognises these names but does not accept a formula that uses them, and shows `#NAME?` for them in a file: `FILTER`, `SORT`.
 
@@ -154,9 +156,9 @@ inside the script (starting PowerShell is not counted).
 
 | Task | tinyoffice | Office: start | open | export | Office total | Pages and paper (tinyoffice / Office) |
 |---|--:|--:|--:|--:|--:|--:|
-| DOCX → PDF (60-section report) | 56 ms | 614 ms | 490 ms | 2,919 ms | 4,023 ms | 18, A4 / 18, A4 |
-| XLSX → PDF (2,000 rows, 8,006 formulas) | 165 ms | 537 ms | 168 ms | 1,499 ms | 2,204 ms | 42, A4 / 43, Letter |
-| PPTX → PDF (20 slides) | 21 ms | 402 ms | 96 ms | 872 ms | 1,370 ms | 20, 540 x 960 pt / 20, 540 x 960 pt |
+| DOCX → PDF (60-section report) | 56 ms | 604 ms | 471 ms | 2,203 ms | 3,278 ms | 18, A4 / 18, A4 |
+| XLSX → PDF (2,000 rows, 8,006 formulas) | 164 ms | 511 ms | 164 ms | 1,020 ms | 1,695 ms | 42, A4 / 43, Letter |
+| PPTX → PDF (20 slides) | 21 ms | 393 ms | 94 ms | 520 ms | 1,007 ms | 20, 540 x 960 pt / 20, 540 x 960 pt |
 
 The benchmark workbook names no paper size. Excel then prints on the default paper of the machine
 and tinyoffice on A4, and the two lay a sheet out in their own way (font size, row height,

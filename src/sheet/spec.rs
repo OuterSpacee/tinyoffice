@@ -216,7 +216,8 @@ fn apply_names(wb: &mut Workbook, j: &Json) -> Result<(), Error> {
         for (k, v) in names {
             let f = v.str().ok_or_else(|| Error::new(format!("name {k}: value must be a reference string")))?;
             let f = f.trim_start_matches('=').to_string();
-            crate::formula::parse(&f).map_err(|e| Error::new(format!("name {k}: {}", e.0)))?;
+            let ast = crate::formula::parse(&f).map_err(|e| Error::new(format!("name {k}: {}", e.0)))?;
+            crate::formula::parse::check_lambdas(&ast).map_err(|e| Error::new(format!("name {k}: {}", e.0)))?;
             wb.names.retain(|n| !(n.name.eq_ignore_ascii_case(k) && n.sheet.is_none()));
             wb.names.push(DefinedName { name: k.clone(), sheet: None, formula: f, hidden: false });
         }
