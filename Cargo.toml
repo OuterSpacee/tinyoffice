@@ -9,6 +9,7 @@ readme = "README.md"
 keywords = ["docx", "xlsx", "pptx", "pdf", "spreadsheet"]
 categories = ["command-line-utilities", "parser-implementations"]
 rust-version = "1.80"
+exclude = ["/docs/brand"]
 
 [lib]
 name = "tinyoffice"
