@@ -8,6 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/OuterSpacee/tinyoffice.git"
   },
+  "homepage": "https://synvor.com/open-source/tinyoffice",
   "keywords": ["docx", "xlsx", "pptx", "pdf", "spreadsheet", "formula", "word", "excel", "powerpoint", "mcp", "wasm"],
   "main": "index.js",
   "types": "index.d.ts",

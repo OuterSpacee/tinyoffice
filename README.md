@@ -2,6 +2,8 @@
 
 **Word, Excel and PowerPoint for agents and scripts: read, create, edit, recalculate and render office files with one 1.5 MiB binary.**
 
+Documentation: [synvor.com/open-source/tinyoffice](https://synvor.com/open-source/tinyoffice)
+
 ![Documents rendered by tinyoffice: an invoice, a report with a chart, a slide and a spreadsheet](docs/hero.png)
 
 tinyoffice is a small headless office-document engine written in pure Rust. It reads and writes `.docx`, `.xlsx` and `.pptx`, recalculates spreadsheets with its own formula engine (303 functions, dynamic arrays that spill, LAMBDA), and renders documents, sheets and slides to PDF, PNG and SVG. It is a single binary with no runtime dependencies, an npm package built from the same code as WebAssembly, and an MCP server. It is meant for the jobs people otherwise script against a headless office suite: turn Markdown into a Word report, fill a contract template, recalculate a model after changing an input, export a deck to PDF, diff two versions of a document.
