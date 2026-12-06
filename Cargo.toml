@@ -5,6 +5,7 @@ edition = "2021"
 license = "Apache-2.0"
 description = "Tiny headless office-document engine for agents: docx, xlsx, pptx read/create/edit/render plus a spreadsheet formula engine"
 repository = "https://github.com/OuterSpacee/tinyoffice"
+homepage = "https://synvor.com/open-source/tinyoffice"
 readme = "README.md"
 keywords = ["docx", "xlsx", "pptx", "pdf", "spreadsheet"]
 categories = ["command-line-utilities", "parser-implementations"]
