@@ -11,6 +11,7 @@ use super::functions::{eval_arr, num_arg, Def, Imp};
 use super::parse::{Expr, XlError};
 use std::rc::Rc;
 
+#[rustfmt::skip] // one function per entry, kept compact
 pub fn lookup(name: &str) -> Option<Def> {
     use Imp::C;
     let d = |min: usize, max: usize, imp: Imp| Some(Def { min, max, imp });

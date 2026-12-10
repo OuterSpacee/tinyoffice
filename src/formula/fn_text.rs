@@ -35,6 +35,7 @@ fn out(t: String) -> R {
     }
 }
 
+#[rustfmt::skip] // one function per entry, kept compact
 pub fn lookup(name: &str) -> Option<Def> {
     use Imp::*;
     let d = |min: usize, max: usize, imp: Imp| Some(Def { min, max, imp });

@@ -5,6 +5,7 @@
 pub const FIRST: u8 = 32;
 
 /// Helvetica: ascent 718, descent -207, cap height 718
+#[rustfmt::skip] // sixteen widths per row
 pub const HELVETICA: [u16; 224] = [
     278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
     556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
@@ -23,6 +24,7 @@ pub const HELVETICA: [u16; 224] = [
 ];
 
 /// Helvetica-Bold: ascent 718, descent -207, cap height 718
+#[rustfmt::skip] // sixteen widths per row
 pub const HELVETICA_BOLD: [u16; 224] = [
     278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
     556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
@@ -41,6 +43,7 @@ pub const HELVETICA_BOLD: [u16; 224] = [
 ];
 
 /// Helvetica-Oblique: ascent 718, descent -207, cap height 718
+#[rustfmt::skip] // sixteen widths per row
 pub const HELVETICA_OBLIQUE: [u16; 224] = [
     278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
     556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
@@ -59,6 +62,7 @@ pub const HELVETICA_OBLIQUE: [u16; 224] = [
 ];
 
 /// Helvetica-BoldOblique: ascent 718, descent -207, cap height 718
+#[rustfmt::skip] // sixteen widths per row
 pub const HELVETICA_BOLDOBLIQUE: [u16; 224] = [
     278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
     556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
@@ -77,6 +81,7 @@ pub const HELVETICA_BOLDOBLIQUE: [u16; 224] = [
 ];
 
 /// Times-Roman: ascent 683, descent -217, cap height 662
+#[rustfmt::skip] // sixteen widths per row
 pub const TIMES_ROMAN: [u16; 224] = [
     250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278,
     500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 278, 278, 564, 564, 564, 444,
@@ -95,6 +100,7 @@ pub const TIMES_ROMAN: [u16; 224] = [
 ];
 
 /// Times-Bold: ascent 683, descent -217, cap height 676
+#[rustfmt::skip] // sixteen widths per row
 pub const TIMES_BOLD: [u16; 224] = [
     250, 333, 555, 500, 500, 1000, 833, 278, 333, 333, 500, 570, 250, 333, 250, 278,
     500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 333, 333, 570, 570, 570, 500,
@@ -113,6 +119,7 @@ pub const TIMES_BOLD: [u16; 224] = [
 ];
 
 /// Times-Italic: ascent 683, descent -217, cap height 653
+#[rustfmt::skip] // sixteen widths per row
 pub const TIMES_ITALIC: [u16; 224] = [
     250, 333, 420, 500, 500, 833, 778, 214, 333, 333, 500, 675, 250, 333, 250, 278,
     500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 333, 333, 675, 675, 675, 500,
@@ -131,6 +138,7 @@ pub const TIMES_ITALIC: [u16; 224] = [
 ];
 
 /// Times-BoldItalic: ascent 683, descent -217, cap height 669
+#[rustfmt::skip] // sixteen widths per row
 pub const TIMES_BOLDITALIC: [u16; 224] = [
     250, 389, 555, 500, 500, 833, 778, 278, 333, 333, 500, 570, 250, 333, 250, 278,
     500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 333, 333, 570, 570, 570, 500,

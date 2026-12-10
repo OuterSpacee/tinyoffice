@@ -31,6 +31,7 @@ pub fn names() -> Vec<&'static str> {
     v
 }
 
+#[rustfmt::skip] // grouped by category
 pub const ALL: &[&str] = &[
     // logical
     "IF", "IFS", "IFERROR", "IFNA", "AND", "OR", "XOR", "NOT", "TRUE", "FALSE", "SWITCH", "CHOOSE", "LET",
@@ -75,6 +76,7 @@ pub const ALL: &[&str] = &[
     "DB", "VDB", "EFFECT", "NOMINAL", "CUMIPMT", "CUMPRINC", "PDURATION", "RRI", "ISPMT", "DOLLARDE", "DOLLARFR",
 ];
 
+#[rustfmt::skip] // one function per entry, kept compact
 pub fn lookup(name: &str) -> Option<Def> {
     use Imp::*;
     let d = |min: usize, max: usize, imp: Imp| Some(Def { min, max, imp });
