@@ -141,7 +141,10 @@ impl Master {
                     }
                     tp.border = tc.child(NS_A, "tcBdr").and_then(|b| {
                         b.elements().find_map(|side| {
-                            side.child(NS_A, "ln").and_then(|l| if l.child(NS_A, "noFill").is_some() { None } else { l.child(NS_A, "solidFill") }).and_then(|f| self.color(f)).or_else(|| side.child(NS_A, "lnRef").and_then(|r| self.color(r)))
+                            side.child(NS_A, "ln")
+                                .and_then(|l| if l.child(NS_A, "noFill").is_some() { None } else { l.child(NS_A, "solidFill") })
+                                .and_then(|f| self.color(f))
+                                .or_else(|| side.child(NS_A, "lnRef").and_then(|r| self.color(r)))
                         })
                     });
                 }
@@ -393,7 +396,13 @@ fn ph_infos(m: &Master, tree: Option<&Element>) -> Vec<PhInfo> {
             if let Some((typ, idx)) = ph_of(sp) {
                 let sp_pr = sp.child(NS_P, "spPr");
                 let tx = sp.child(NS_P, "txBody");
-                v.push(PhInfo { typ, idx, xfrm: xfrm(sp_pr), lst: m.lst(tx.and_then(|t| t.child(NS_A, "lstStyle"))), body: body_props(tx.and_then(|t| t.child(NS_A, "bodyPr"))) });
+                v.push(PhInfo {
+                    typ,
+                    idx,
+                    xfrm: xfrm(sp_pr),
+                    lst: m.lst(tx.and_then(|t| t.child(NS_A, "lstStyle"))),
+                    body: body_props(tx.and_then(|t| t.child(NS_A, "bodyPr"))),
+                });
             }
         }
     }
@@ -401,12 +410,14 @@ fn ph_infos(m: &Master, tree: Option<&Element>) -> Vec<PhInfo> {
 }
 
 fn find_ph<'a>(phs: &'a [PhInfo], typ: &str, idx: Option<&str>) -> Option<&'a PhInfo> {
-    let norm = |t: &str| match t {
-        "ctrTitle" => "title",
-        "subTitle" | "obj" => "body",
-        o => o,
-    }
-    .to_string();
+    let norm = |t: &str| {
+        match t {
+            "ctrTitle" => "title",
+            "subTitle" | "obj" => "body",
+            o => o,
+        }
+        .to_string()
+    };
     if let Some(i) = idx {
         if let Some(p) = phs.iter().find(|p| p.idx.as_deref() == Some(i)) {
             return Some(p);
@@ -436,7 +447,14 @@ impl<'p> Rd<'p> {
         };
         if let Some(cs) = doc.root.find(NS_A, "clrScheme") {
             for c in cs.elements() {
-                let dummy = Master { theme: Theme::default(), clrmap: HashMap::new(), styles: Default::default(), phs: Vec::new(), backdrop: Vec::new(), background: None };
+                let dummy = Master {
+                    theme: Theme::default(),
+                    clrmap: HashMap::new(),
+                    styles: Default::default(),
+                    phs: Vec::new(),
+                    backdrop: Vec::new(),
+                    background: None,
+                };
                 if let Some(v) = dummy.color(c) {
                     t.colors.insert(c.local().to_string(), v);
                 }
@@ -455,7 +473,10 @@ impl<'p> Rd<'p> {
         if self.masters.contains_key(part) {
             return;
         }
-        let doc = self.pkg.read_xml(part).unwrap_or_else(|_| Document::parse("<p:sldMaster xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"/>").expect("static xml"));
+        let doc = self
+            .pkg
+            .read_xml(part)
+            .unwrap_or_else(|_| Document::parse("<p:sldMaster xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\"/>").expect("static xml"));
         let theme = self.theme(part);
         let mut clrmap = HashMap::new();
         if let Some(cm) = doc.root.child(NS_P, "clrMap") {
@@ -530,7 +551,8 @@ impl<'p> Rd<'p> {
             }
         };
         for el in tree.elements() {
-            let name = el.elements().find(|e| e.local().starts_with("nv")).and_then(|nv| nv.elements().next()).and_then(|c| c.attr("name")).unwrap_or("").to_string();
+            let name =
+                el.elements().find(|e| e.local().starts_with("nv")).and_then(|nv| nv.elements().next()).and_then(|c| c.attr("name")).unwrap_or("").to_string();
             match el.local() {
                 "sp" | "cxnSp" => {
                     let ph = ph_of(el);
@@ -592,7 +614,10 @@ impl<'p> Rd<'p> {
                             }
                             chain.push(m.lst(tx.child(NS_A, "lstStyle")));
                             let mut bp = BodyProps::default();
-                            for b in [mph.as_ref().map(|p| p.body.clone()), lph.as_ref().map(|p| p.body.clone()), Some(body_props(tx.child(NS_A, "bodyPr")))].into_iter().flatten() {
+                            for b in [mph.as_ref().map(|p| p.body.clone()), lph.as_ref().map(|p| p.body.clone()), Some(body_props(tx.child(NS_A, "bodyPr")))]
+                                .into_iter()
+                                .flatten()
+                            {
                                 if b.anchor.is_some() {
                                     bp.anchor = b.anchor;
                                 }
@@ -605,8 +630,18 @@ impl<'p> Rd<'p> {
                                     bp.wrap = b.wrap;
                                 }
                             }
-                            let default_anchor = if matches!(typ.as_deref(), Some("title")) || matches!(typ.as_deref(), Some("ctrTitle")) { Anchor::Middle } else { Anchor::Top };
-                            let font_scale = tx.child(NS_A, "bodyPr").and_then(|b| b.child(NS_A, "normAutofit")).and_then(|n| n.attr("fontScale")).and_then(|v| v.parse::<f32>().ok()).map(|v| v / 100000.0).unwrap_or(1.0);
+                            let default_anchor = if matches!(typ.as_deref(), Some("title")) || matches!(typ.as_deref(), Some("ctrTitle")) {
+                                Anchor::Middle
+                            } else {
+                                Anchor::Top
+                            };
+                            let font_scale = tx
+                                .child(NS_A, "bodyPr")
+                                .and_then(|b| b.child(NS_A, "normAutofit"))
+                                .and_then(|n| n.attr("fontScale"))
+                                .and_then(|v| v.parse::<f32>().ok())
+                                .map(|v| v / 100000.0)
+                                .unwrap_or(1.0);
                             let mut tb = text_box(m, tx, &chain, part, self.pkg, font_scale);
                             tb.anchor = bp.anchor.unwrap_or(default_anchor);
                             for i in 0..4 {
@@ -633,7 +668,13 @@ impl<'p> Rd<'p> {
                         None => continue,
                     };
                     let rid = el.find(NS_A, "blip").and_then(|b| b.attr_ns(NS_R, "embed"));
-                    let alt = el.elements().find(|e| e.local() == "nvPicPr").and_then(|n| n.child(NS_P, "cNvPr")).and_then(|c| c.attr("descr")).unwrap_or("").to_string();
+                    let alt = el
+                        .elements()
+                        .find(|e| e.local() == "nvPicPr")
+                        .and_then(|n| n.child(NS_P, "cNvPr"))
+                        .and_then(|c| c.attr("descr"))
+                        .unwrap_or("")
+                        .to_string();
                     let target = rid.and_then(|r| self.pkg.rel_target(part, r));
                     let key = match target {
                         Some(t) => {
@@ -666,7 +707,8 @@ impl<'p> Rd<'p> {
                             Some(m) => m,
                             None => continue,
                         };
-                        let cols: Vec<f32> = tbl.child(NS_A, "tblGrid").map(|g| g.children_named(NS_A, "gridCol").map(|c| emu(c.attr("w"))).collect()).unwrap_or_default();
+                        let cols: Vec<f32> =
+                            tbl.child(NS_A, "tblGrid").map(|g| g.children_named(NS_A, "gridCol").map(|c| emu(c.attr("w"))).collect()).unwrap_or_default();
                         let tpr = tbl.child(NS_A, "tblPr");
                         let flag = |k: &str| tpr.and_then(|p| p.attr(k)).is_some_and(|v| v == "1" || v == "true");
                         let header = flag("firstRow");
@@ -719,7 +761,9 @@ impl<'p> Rd<'p> {
                                         }
                                     }
                                 }
-                                let own_fill = tcpr.is_some_and(|t| t.child(NS_A, "solidFill").is_some() || t.child(NS_A, "noFill").is_some() || t.child(NS_A, "gradFill").is_some());
+                                let own_fill = tcpr.is_some_and(|t| {
+                                    t.child(NS_A, "solidFill").is_some() || t.child(NS_A, "noFill").is_some() || t.child(NS_A, "gradFill").is_some()
+                                });
                                 let fill = if own_fill { m.fill(tcpr) } else { st.fill.flatten() };
                                 // Style text colour, unless the runs set their own.
                                 let own_color = tc.child(NS_A, "txBody").and_then(|t| t.find(NS_A, "solidFill")).is_some();
@@ -748,7 +792,13 @@ impl<'p> Rd<'p> {
                         }
                     } else {
                         let uri = el.find(NS_A, "graphicData").and_then(|g| g.attr("uri")).unwrap_or("");
-                        let what = if uri.contains("diagram") { "SmartArt" } else if uri.contains("ole") { "embedded object" } else { "graphic" };
+                        let what = if uri.contains("diagram") {
+                            "SmartArt"
+                        } else if uri.contains("ole") {
+                            "embedded object"
+                        } else {
+                            "graphic"
+                        };
                         self.warnings.push(format!("{what} \"{name}\" is not supported; left out"));
                     }
                 }
@@ -807,7 +857,8 @@ fn text_box(m: &Master, tx: &Element, chain: &[Vec<Lvl>], part: &str, pkg: &Pack
                         m.rpr(rp, &mut l);
                     }
                     let rpr = r.child(NS_A, "rPr");
-                    let mut t = TRun::new(&r.child(NS_A, "t").map(|t| t.text()).unwrap_or_default(), l.size.unwrap_or(18.0) * scale, l.color.unwrap_or(base_color));
+                    let mut t =
+                        TRun::new(&r.child(NS_A, "t").map(|t| t.text()).unwrap_or_default(), l.size.unwrap_or(18.0) * scale, l.color.unwrap_or(base_color));
                     t.bold = l.bold.unwrap_or(false);
                     t.italic = l.italic.unwrap_or(false);
                     t.underline = rpr.and_then(|x| x.attr("u")).is_some_and(|u| u != "none");
@@ -887,7 +938,12 @@ pub fn read_chart(root: &Element) -> Option<Chart> {
     let mut xs = Vec::new();
     let mut series = Vec::new();
     for ser in el.children_named(NS_C, "ser") {
-        let name = ser.child(NS_C, "tx").map(|t| pts(Some(t)).into_iter().map(|p| p.1).collect::<Vec<_>>().join(" ")).filter(|s| !s.is_empty()).or_else(|| ser.child(NS_C, "tx").and_then(|t| t.find(NS_C, "v")).map(|v| v.text())).unwrap_or_default();
+        let name = ser
+            .child(NS_C, "tx")
+            .map(|t| pts(Some(t)).into_iter().map(|p| p.1).collect::<Vec<_>>().join(" "))
+            .filter(|s| !s.is_empty())
+            .or_else(|| ser.child(NS_C, "tx").and_then(|t| t.find(NS_C, "v")).map(|v| v.text()))
+            .unwrap_or_default();
         let cat = pts(ser.child(NS_C, "cat").or_else(|| ser.child(NS_C, "xVal")));
         let val = pts(ser.child(NS_C, "val").or_else(|| ser.child(NS_C, "yVal")));
         let n = val.iter().map(|p| p.0 + 1).max().unwrap_or(0).max(cat.iter().map(|p| p.0 + 1).max().unwrap_or(0));
@@ -935,7 +991,11 @@ pub fn read(bytes: &[u8]) -> Result<Deck> {
     }
     let table_styles = pkg.rel_by_kind(&main, "tableStyles").and_then(|p| pkg.read_xml(&p).ok());
     let mut rd = Rd { pkg: &pkg, masters: HashMap::new(), layouts: HashMap::new(), media: BTreeMap::new(), warnings: Vec::new(), table_styles };
-    let ids: Vec<String> = pres.root.child(NS_P, "sldIdLst").map(|l| l.children_named(NS_P, "sldId").filter_map(|s| s.attr_ns(NS_R, "id").map(String::from)).collect()).unwrap_or_default();
+    let ids: Vec<String> = pres
+        .root
+        .child(NS_P, "sldIdLst")
+        .map(|l| l.children_named(NS_P, "sldId").filter_map(|s| s.attr_ns(NS_R, "id").map(String::from)).collect())
+        .unwrap_or_default();
     for rid in ids {
         let part = match pkg.rel_target(&main, &rid) {
             Some(p) => p,
@@ -961,7 +1021,12 @@ pub fn read(bytes: &[u8]) -> Result<Deck> {
         }
         let m = rd.masters.get(&master);
         let l = rd.layouts.get(&layout);
-        slide.background = csld.and_then(|c| c.child(NS_P, "bg")).and_then(|bg| bg.find(NS_A, "solidFill")).and_then(|f| m.and_then(|m| m.color(f))).or(l.and_then(|l| l.background)).or(m.and_then(|m| m.background));
+        slide.background = csld
+            .and_then(|c| c.child(NS_P, "bg"))
+            .and_then(|bg| bg.find(NS_A, "solidFill"))
+            .and_then(|f| m.and_then(|m| m.color(f)))
+            .or(l.and_then(|l| l.background))
+            .or(m.and_then(|m| m.background));
         let show_master = doc.root.attr("showMasterSp") != Some("0");
         if show_master {
             if l.map_or(true, |l| l.show_master) {
@@ -980,11 +1045,14 @@ pub fn read(bytes: &[u8]) -> Result<Deck> {
                     for sp in tree.children_named(NS_P, "sp") {
                         if ph_of(sp).is_some_and(|(t, _)| t == "body") {
                             if let Some(tx) = sp.child(NS_P, "txBody") {
-                                let paras: Vec<String> = tx.children_named(NS_A, "p").map(|p| {
-                                    let mut v = Vec::new();
-                                    p.find_all(NS_A, "t", &mut v);
-                                    v.iter().map(|t| t.text()).collect::<String>()
-                                }).collect();
+                                let paras: Vec<String> = tx
+                                    .children_named(NS_A, "p")
+                                    .map(|p| {
+                                        let mut v = Vec::new();
+                                        p.find_all(NS_A, "t", &mut v);
+                                        v.iter().map(|t| t.text()).collect::<String>()
+                                    })
+                                    .collect();
                                 slide.notes = paras.join("\n").trim().to_string();
                             }
                         }
@@ -1066,7 +1134,9 @@ pub fn edit(bytes: &[u8], ops: &[crate::docx::edit::EditOp]) -> Result<(Vec<u8>,
                     }
                 }
             }
-            _ => return Err(Error::new("for presentations, edit supports replace, fill and slide edits (add_slide, delete_slide, duplicate_slide, move_slide)")),
+            _ => {
+                return Err(Error::new("for presentations, edit supports replace, fill and slide edits (add_slide, delete_slide, duplicate_slide, move_slide)"))
+            }
         }
     }
     for (p, d, dirty) in &docs {

@@ -511,12 +511,19 @@ pub fn to_json(doc: &Doc) -> Json {
                     o
                 }
                 Inline::Tab(_) => Json::obj().with("tab", true),
-                Inline::Break(k) => Json::obj().with("break", match k {
-                    BreakKind::Line => "line",
-                    BreakKind::Page => "page",
-                    BreakKind::Column => "column",
-                }),
-                Inline::Image(im) => Json::obj().with("image", im.part.as_str()).with("width_pt", im.width as f64).with("height_pt", im.height as f64).with("alt", im.alt.as_str()),
+                Inline::Break(k) => Json::obj().with(
+                    "break",
+                    match k {
+                        BreakKind::Line => "line",
+                        BreakKind::Page => "page",
+                        BreakKind::Column => "column",
+                    },
+                ),
+                Inline::Image(im) => Json::obj()
+                    .with("image", im.part.as_str())
+                    .with("width_pt", im.width as f64)
+                    .with("height_pt", im.height as f64)
+                    .with("alt", im.alt.as_str()),
                 Inline::FootnoteRef(id) => Json::obj().with("footnote", id.as_str()),
                 Inline::EndnoteRef(id) => Json::obj().with("endnote", id.as_str()),
                 Inline::CommentStart(id) => Json::obj().with("comment_start", id.as_str()),
@@ -606,7 +613,14 @@ pub fn to_json(doc: &Doc) -> Json {
     if !doc.comments.is_empty() {
         o.set(
             "comments",
-            Json::Arr(doc.comments.iter().map(|c| Json::obj().with("id", c.id.as_str()).with("author", c.author.as_str()).with("date", c.date.as_str()).with("blocks", blocks(&c.blocks))).collect()),
+            Json::Arr(
+                doc.comments
+                    .iter()
+                    .map(|c| {
+                        Json::obj().with("id", c.id.as_str()).with("author", c.author.as_str()).with("date", c.date.as_str()).with("blocks", blocks(&c.blocks))
+                    })
+                    .collect(),
+            ),
         );
     }
     if !doc.warnings.is_empty() {

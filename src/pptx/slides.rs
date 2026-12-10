@@ -13,12 +13,23 @@ use crate::{Error, Result};
 pub enum SlideOp {
     /// Add a slide built on a layout of the deck (`layout`: its name, such
     /// as "Title and Content"; default: a title-and-content layout).
-    Add { at: Option<usize>, title: String, body: Vec<String>, layout: Option<String> },
+    Add {
+        at: Option<usize>,
+        title: String,
+        body: Vec<String>,
+        layout: Option<String>,
+    },
     Delete(usize),
     /// Copy a slide (with its notes and charts); the copy goes right after
     /// it unless `to` says where.
-    Duplicate { slide: usize, to: Option<usize> },
-    Move { slide: usize, to: usize },
+    Duplicate {
+        slide: usize,
+        to: Option<usize>,
+    },
+    Move {
+        slide: usize,
+        to: usize,
+    },
 }
 
 const CT_SLIDE: &str = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
@@ -293,7 +304,9 @@ pub fn apply(pkg: &mut Package, main: &str, op: &SlideOp, report: &mut EditRepor
             };
             let lay = pick_layout(pkg, main, &pres, layout.as_deref(), !body.is_empty())?;
             let new_part = pkg.unique_name("ppt/slides/slide", "xml");
-            let (w, h) = pres.root.child(NS_P, "sldSz").map_or((9144000, 6858000), |s| (s.attr("cx").and_then(|v| v.parse().ok()).unwrap_or(9144000), s.attr("cy").and_then(|v| v.parse().ok()).unwrap_or(6858000)));
+            let (w, h) = pres.root.child(NS_P, "sldSz").map_or((9144000, 6858000), |s| {
+                (s.attr("cx").and_then(|v| v.parse().ok()).unwrap_or(9144000), s.attr("cy").and_then(|v| v.parse().ok()).unwrap_or(6858000))
+            });
             pkg.write(&new_part, slide_xml(&lay, title, body, w, h).into_bytes());
             pkg.set_content_type(&new_part, CT_SLIDE);
             pkg.add_rel(&new_part, &format!("{RT_BASE}slideLayout"), &opc::relative_target(&new_part, &lay.part), false);
@@ -314,10 +327,17 @@ pub fn apply(pkg: &mut Package, main: &str, op: &SlideOp, report: &mut EditRepor
 /// After deleting slide `part`, drop links to it from the other slides
 /// (a relationship to a missing part makes the file invalid).
 fn unlink_slide(pkg: &mut Package, main: &str, part: &str) -> Result<()> {
-    let others: Vec<String> = pkg.rels(main).into_iter().filter(|r| r.kind() == "slide" && !r.external).map(|r| opc::resolve_target(main, &r.target)).filter(|p| p != part && pkg.has(p)).collect();
+    let others: Vec<String> = pkg
+        .rels(main)
+        .into_iter()
+        .filter(|r| r.kind() == "slide" && !r.external)
+        .map(|r| opc::resolve_target(main, &r.target))
+        .filter(|p| p != part && pkg.has(p))
+        .collect();
     for o in others {
         let rels = pkg.rels(&o);
-        let dead: Vec<String> = rels.iter().filter(|r| !r.external && r.kind() == "slide" && opc::resolve_target(&o, &r.target) == part).map(|r| r.id.clone()).collect();
+        let dead: Vec<String> =
+            rels.iter().filter(|r| !r.external && r.kind() == "slide" && opc::resolve_target(&o, &r.target) == part).map(|r| r.id.clone()).collect();
         if dead.is_empty() {
             continue;
         }
@@ -382,7 +402,11 @@ fn pick_layout(pkg: &Package, main: &str, pres: &Document, want: Option<&str>, h
         }
     }
     if let Some(w) = want {
-        return layouts.into_iter().find(|(l, t)| l.name.eq_ignore_ascii_case(w) || t.eq_ignore_ascii_case(w)).map(|x| x.0).ok_or_else(|| Error::new(format!("the deck has no layout named {w:?}")));
+        return layouts
+            .into_iter()
+            .find(|(l, t)| l.name.eq_ignore_ascii_case(w) || t.eq_ignore_ascii_case(w))
+            .map(|x| x.0)
+            .ok_or_else(|| Error::new(format!("the deck has no layout named {w:?}")));
     }
     let prefs: &[&str] = if has_body { &["obj", "tx", "twoObj"] } else { &["titleOnly", "title", "obj"] };
     for p in prefs {
@@ -391,7 +415,13 @@ fn pick_layout(pkg: &Package, main: &str, pres: &Document, want: Option<&str>, h
         }
     }
     // The layout of the last slide, then any layout.
-    let last = pres.root.child(NS_P, "sldIdLst").and_then(|l| l.children_named(NS_P, "sldId").last()).and_then(|s| s.attr_ns(NS_R, "id")).and_then(|r| pkg.rel_target(main, r)).and_then(|p| pkg.rel_by_kind(&p, "slideLayout"));
+    let last = pres
+        .root
+        .child(NS_P, "sldIdLst")
+        .and_then(|l| l.children_named(NS_P, "sldId").last())
+        .and_then(|s| s.attr_ns(NS_R, "id"))
+        .and_then(|r| pkg.rel_target(main, r))
+        .and_then(|p| pkg.rel_by_kind(&p, "slideLayout"));
     if let Some(i) = last.and_then(|lp| layouts.iter().position(|(l, _)| l.part == lp)) {
         return Ok(layouts.swap_remove(i).0);
     }
@@ -451,7 +481,11 @@ fn slide_xml(lay: &Layout, title: &str, body: &[String], w: i64, h: i64) -> Stri
             ),
         };
         let body_pr = if ph.is_some() { "<a:bodyPr/>" } else { "<a:bodyPr wrap=\"square\"><a:normAutofit/></a:bodyPr>" };
-        shapes.push_str(&format!("<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{} {}\"/>{nv}</p:nvSpPr>{sp_pr}<p:txBody>{body_pr}<a:lstStyle/>{text}</p:txBody></p:sp>", name, id - 1));
+        shapes.push_str(&format!(
+            "<p:sp><p:nvSpPr><p:cNvPr id=\"{id}\" name=\"{} {}\"/>{nv}</p:nvSpPr>{sp_pr}<p:txBody>{body_pr}<a:lstStyle/>{text}</p:txBody></p:sp>",
+            name,
+            id - 1
+        ));
         id += 1;
     };
     if !title.is_empty() || lay.title.is_some() {

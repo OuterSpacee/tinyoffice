@@ -24,8 +24,24 @@ impl Family {
         let n = name.to_ascii_lowercase();
         let mono = ["courier", "consolas", "mono", "menlo", "monaco", "code", "lucida console", "fixed", "typewriter"];
         let serif = [
-            "times", "roman", "serif", "georgia", "cambria", "garamond", "book antiqua", "palatino", "constantia", "baskerville", "bodoni", "century", "minion", "caslon",
-            "didot", "charter", "rockwell", "bookman",
+            "times",
+            "roman",
+            "serif",
+            "georgia",
+            "cambria",
+            "garamond",
+            "book antiqua",
+            "palatino",
+            "constantia",
+            "baskerville",
+            "bodoni",
+            "century",
+            "minion",
+            "caslon",
+            "didot",
+            "charter",
+            "rockwell",
+            "bookman",
         ];
         if mono.iter().any(|m| n.contains(m)) {
             Family::Mono
@@ -480,7 +496,9 @@ impl<'a> FontSet<'a> {
             ));
         }
         if self.unshaped {
-            w.push("right-to-left or complex-script text (Arabic, Hebrew, Indic, Thai...) is drawn without shaping or reordering and may read incorrectly".into());
+            w.push(
+                "right-to-left or complex-script text (Arabic, Hebrew, Indic, Thai...) is drawn without shaping or reordering and may read incorrectly".into(),
+            );
         }
         for n in &self.not_embeddable {
             w.push(format!("font {n} does not allow embedding and was not used"));

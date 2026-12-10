@@ -145,11 +145,7 @@ pub fn parse_rect(s: &str) -> Option<Rect> {
 pub fn split_sheet(s: &str) -> (Option<String>, &str) {
     if let Some(i) = s.rfind('!') {
         let sh = &s[..i];
-        let sh = if sh.starts_with('\'') && sh.ends_with('\'') && sh.len() >= 2 {
-            sh[1..sh.len() - 1].replace("''", "'")
-        } else {
-            sh.to_string()
-        };
+        let sh = if sh.starts_with('\'') && sh.ends_with('\'') && sh.len() >= 2 { sh[1..sh.len() - 1].replace("''", "'") } else { sh.to_string() };
         (Some(sh), &s[i + 1..])
     } else {
         (None, s)

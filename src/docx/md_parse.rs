@@ -1217,7 +1217,9 @@ mod tests {
 
     fn runs(p: &Block) -> Vec<(String, bool, bool)> {
         match p {
-            Block::Para(p) => p.inlines.iter().filter_map(|i| if let Inline::Text(r) = i { Some((r.text.clone(), r.props.bold, r.props.italic)) } else { None }).collect(),
+            Block::Para(p) => {
+                p.inlines.iter().filter_map(|i| if let Inline::Text(r) = i { Some((r.text.clone(), r.props.bold, r.props.italic)) } else { None }).collect()
+            }
             _ => vec![],
         }
     }
@@ -1264,7 +1266,8 @@ mod tests {
     fn links_and_code() {
         let d = doc("See [the *docs*](https://x.org/a_b) and `a*b*c`, <https://y.org>.");
         let Block::Para(p) = &d.body[0] else { panic!() };
-        let texts: Vec<(String, Option<String>, bool)> = p.inlines.iter().filter_map(|i| if let Inline::Text(r) = i { Some((r.text.clone(), r.link.clone(), r.code)) } else { None }).collect();
+        let texts: Vec<(String, Option<String>, bool)> =
+            p.inlines.iter().filter_map(|i| if let Inline::Text(r) = i { Some((r.text.clone(), r.link.clone(), r.code)) } else { None }).collect();
         assert_eq!(texts[1], ("the ".into(), Some("https://x.org/a_b".into()), false));
         assert_eq!(texts[2], ("docs".into(), Some("https://x.org/a_b".into()), false));
         assert!(texts.iter().any(|t| t.0 == "a*b*c" && t.2));

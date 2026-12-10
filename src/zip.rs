@@ -45,8 +45,7 @@ pub fn deflate(data: &[u8]) -> Vec<u8> {
 
 /// Raw inflate (no zlib header) with an output size limit.
 pub fn inflate(data: &[u8], limit: usize) -> Result<Vec<u8>, Error> {
-    miniz_oxide::inflate::decompress_to_vec_with_limit(data, limit)
-        .map_err(|_| Error::new("zip: corrupt deflate stream"))
+    miniz_oxide::inflate::decompress_to_vec_with_limit(data, limit).map_err(|_| Error::new("zip: corrupt deflate stream"))
 }
 
 /// zlib-wrapped deflate (used by PNG and PDF FlateDecode).
@@ -56,8 +55,7 @@ pub fn zlib_compress(data: &[u8]) -> Vec<u8> {
 
 /// zlib-wrapped inflate.
 pub fn zlib_decompress(data: &[u8], limit: usize) -> Result<Vec<u8>, Error> {
-    miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, limit)
-        .map_err(|_| Error::new("corrupt zlib stream"))
+    miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, limit).map_err(|_| Error::new("corrupt zlib stream"))
 }
 
 /// Largest uncompressed entry we are willing to inflate (protects against zip bombs).
@@ -189,8 +187,7 @@ impl<'a> ZipReader<'a> {
     }
 
     pub fn find(&self, name: &str) -> Option<&Entry> {
-        self.entries.iter().find(|e| e.name == name)
-            .or_else(|| self.entries.iter().find(|e| e.name.eq_ignore_ascii_case(name)))
+        self.entries.iter().find(|e| e.name == name).or_else(|| self.entries.iter().find(|e| e.name.eq_ignore_ascii_case(name)))
     }
 
     /// The raw (possibly compressed) bytes of an entry.

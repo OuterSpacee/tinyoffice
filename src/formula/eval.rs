@@ -878,12 +878,13 @@ impl<'a> Ctx<'a> {
         let ast = if let Some(a) = self.names.get(&key) {
             a.clone()
         } else {
-            let dn = self
-                .wb
-                .names
-                .iter()
-                .find(|d| d.name.to_uppercase() == up && d.sheet == scope_sheet)
-                .or_else(|| if sheet.is_none() { self.wb.names.iter().find(|d| d.name.to_uppercase() == up && d.sheet.is_none()) } else { None });
+            let dn = self.wb.names.iter().find(|d| d.name.to_uppercase() == up && d.sheet == scope_sheet).or_else(|| {
+                if sheet.is_none() {
+                    self.wb.names.iter().find(|d| d.name.to_uppercase() == up && d.sheet.is_none())
+                } else {
+                    None
+                }
+            });
             let a = dn.and_then(|d| parse(&d.formula).ok()).map(Rc::new);
             self.names.insert(key, a.clone());
             a
@@ -970,8 +971,20 @@ impl<'a> Ctx<'a> {
             (V::Arr(_), _) | (_, V::Arr(_)) => {
                 let (ar, ac) = dims(&a);
                 let (br, bc) = dims(&b);
-                let rows = if ar == 1 { br } else if br == 1 { ar } else { ar.max(br) };
-                let cols = if ac == 1 { bc } else if bc == 1 { ac } else { ac.max(bc) };
+                let rows = if ar == 1 {
+                    br
+                } else if br == 1 {
+                    ar
+                } else {
+                    ar.max(br)
+                };
+                let cols = if ac == 1 {
+                    bc
+                } else if bc == 1 {
+                    ac
+                } else {
+                    ac.max(bc)
+                };
                 let mut data = Vec::with_capacity(rows * cols);
                 for r in 0..rows {
                     for c in 0..cols {
@@ -1221,10 +1234,7 @@ impl<'a> Ctx<'a> {
         let v = if self.pending.is_empty() {
             // A final reference must be read now (may add pending work).
             match v {
-                V::Ref(a) if !is_array => {
-                    
-                    self.implicit(a)
-                }
+                V::Ref(a) if !is_array => self.implicit(a),
                 other => other,
             }
         } else {
@@ -1425,13 +1435,9 @@ fn run_pass(wb: &Workbook, opts: &CalcOptions, hints: Option<&HashMap<Key, Rect>
     unknown.sort();
     let parse_errs: Vec<(String, String)> = parse_errs.iter().map(|(k, m)| (ctx.key_name(*k), m.clone())).collect();
     let results = std::mem::take(&mut ctx.results);
-    let arrays: Vec<(Key, Rect, Rc<Arr>)> = ctx
-        .arrays
-        .iter()
-        .filter_map(|(k, a)| ctx.formulas.get(k).and_then(|f| f.array).map(|r| (*k, r, a.clone())))
-        .collect();
-    let mut spills: Vec<(Key, Rect, Rc<Arr>)> =
-        ctx.spill_rect.iter().filter_map(|(k, r)| ctx.arrays.get(k).map(|a| (*k, *r, a.clone()))).collect();
+    let arrays: Vec<(Key, Rect, Rc<Arr>)> =
+        ctx.arrays.iter().filter_map(|(k, a)| ctx.formulas.get(k).and_then(|f| f.array).map(|r| (*k, r, a.clone()))).collect();
+    let mut spills: Vec<(Key, Rect, Rc<Arr>)> = ctx.spill_rect.iter().filter_map(|(k, r)| ctx.arrays.get(k).map(|a| (*k, *r, a.clone()))).collect();
     spills.sort_by_key(|x| x.0);
     Pass {
         results,

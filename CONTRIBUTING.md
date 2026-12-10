@@ -7,6 +7,7 @@ Thanks for helping. tinyoffice aims to stay small, dependency-light and honest a
 You need a stable Rust toolchain (1.80 or newer). For the WebAssembly build add the target with `rustup target add wasm32-unknown-unknown`; for the npm package you also need Node.js 18 or newer.
 
 ```sh
+cargo fmt --all -- --check
 cargo build --release
 cargo test
 cargo clippy --workspace --all-targets -- -D warnings

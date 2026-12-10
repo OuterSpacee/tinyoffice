@@ -186,7 +186,11 @@ fn sheet_diff(a: &Workbook, b: &Workbook) -> DiffResult {
                 None => v.to_plain(),
             };
             text.push_str(&format!("{name}: {} -> {}\n", show(&va, &fa), show(&vb, &fb)));
-            let mut j = Json::obj().with("op", "cell").with("cell", name.as_str()).with("old", crate::sheet::spec::value_json(&va)).with("new", crate::sheet::spec::value_json(&vb));
+            let mut j = Json::obj()
+                .with("op", "cell")
+                .with("cell", name.as_str())
+                .with("old", crate::sheet::spec::value_json(&va))
+                .with("new", crate::sheet::spec::value_json(&vb));
             if fa != fb {
                 j.set("old_formula", fa.map(|f| Json::from(format!("={f}"))).unwrap_or(Json::Null));
                 j.set("new_formula", fb.map(|f| Json::from(format!("={f}"))).unwrap_or(Json::Null));

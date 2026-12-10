@@ -104,9 +104,19 @@ impl<'a> Writer<'a> {
                         out.push_str("\n\n<!-- pagebreak -->\n\n");
                     }
                 }
-                Inline::Break(_) => out.push_str(if in_table { "<br>" } else if p.code_block { "\n" } else { "\\\n" }),
+                Inline::Break(_) => out.push_str(if in_table {
+                    "<br>"
+                } else if p.code_block {
+                    "\n"
+                } else {
+                    "\\\n"
+                }),
                 Inline::Image(im) => {
-                    let path = if self.opts.image_dir.is_empty() { image_name(&im.part).to_string() } else { format!("{}/{}", self.opts.image_dir.trim_end_matches('/'), image_name(&im.part)) };
+                    let path = if self.opts.image_dir.is_empty() {
+                        image_name(&im.part).to_string()
+                    } else {
+                        format!("{}/{}", self.opts.image_dir.trim_end_matches('/'), image_name(&im.part))
+                    };
                     out.push_str(&format!("![{}]({})", escape(&im.alt), path));
                 }
                 Inline::FootnoteRef(id) => out.push_str(&format!("[^{id}]")),
@@ -393,7 +403,11 @@ pub fn to_markdown(doc: &Doc, opts: &MdOptions) -> String {
     // Word's Title style goes to the front matter (`title:`), as pandoc
     // does, so it does not collide with Heading 1 (`#`). Reading the
     // Markdown back makes it a Title paragraph again.
-    let title_at = doc.body.iter().take_while(|b| !matches!(b, Block::Para(p) if p.heading.is_some_and(|h| h > 0))).position(|b| matches!(b, Block::Para(p) if p.heading == Some(0) && !p.text().trim().is_empty()));
+    let title_at = doc
+        .body
+        .iter()
+        .take_while(|b| !matches!(b, Block::Para(p) if p.heading.is_some_and(|h| h > 0)))
+        .position(|b| matches!(b, Block::Para(p) if p.heading == Some(0) && !p.text().trim().is_empty()));
     let mut body: Vec<Block> = doc.body.clone();
     if let Some(i) = title_at {
         if let Block::Para(p) = body.remove(i) {

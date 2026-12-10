@@ -23,12 +23,17 @@ fn python_docx_document() {
     let d = docx::read(&bytes).unwrap();
     let md = docx::markdown::to_markdown(&d, &Default::default());
     // Word's Title goes to the front matter; Heading 1 stays `#`.
-    assert!(md.starts_with("---
+    assert!(
+        md.starts_with(
+            "---
 title: Quarterly update
 ---
 
 # Highlights
-"), "{md}");
+"
+        ),
+        "{md}"
+    );
     for want in ["Revenue grew **12%** on the *previous quarter*.", "- Hire two engineers", "| North | 120 |", "Dear {{name}}"] {
         assert!(md.contains(want), "missing {want:?} in\n{md}");
     }

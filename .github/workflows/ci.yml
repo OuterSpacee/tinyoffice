@@ -17,11 +17,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Format
+        run: cargo fmt --all -- --check
 
       - name: Build
         run: cargo build --release

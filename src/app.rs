@@ -179,7 +179,9 @@ impl<'h> Ctx<'h> {
 
     fn calc_options(&self, a: &Args) -> Result<CalcOptions> {
         let now = match a.opt("now") {
-            Some(s) => Some(sheet::dates::parse_date(&s.replace('T', " "), false).ok_or_else(|| Error::new(format!("bad --now {s:?} (use 2024-05-01T09:30)")))?),
+            Some(s) => {
+                Some(sheet::dates::parse_date(&s.replace('T', " "), false).ok_or_else(|| Error::new(format!("bad --now {s:?} (use 2024-05-01T09:30)")))?)
+            }
             None => self.host.now(),
         };
         Ok(CalcOptions { now, ..Default::default() })
@@ -188,7 +190,9 @@ impl<'h> Ctx<'h> {
     /// Load any supported input.
     pub(crate) fn load(&mut self, path: &str, a: &Args) -> Result<Loaded> {
         let e = if path == "-" {
-            a.opt("from").map(|f| f.trim_start_matches('.').to_ascii_lowercase()).ok_or_else(|| Error::new("reading from stdin ('-') needs --from FORMAT (md, json, csv ...)"))?
+            a.opt("from")
+                .map(|f| f.trim_start_matches('.').to_ascii_lowercase())
+                .ok_or_else(|| Error::new("reading from stdin ('-') needs --from FORMAT (md, json, csv ...)"))?
         } else {
             ext(path)
         };
@@ -201,7 +205,10 @@ impl<'h> Ctx<'h> {
             "csv" | "tsv" => {
                 let text = decode_text(&bytes);
                 let name = a.opt("sheet").map(String::from).unwrap_or_else(|| stem(path));
-                let opts = sheet::csv::CsvOptions { delimiter: if e == "tsv" { Some('\t') } else { a.opt("delimiter").and_then(|d| d.chars().next()) }, ..Default::default() };
+                let opts = sheet::csv::CsvOptions {
+                    delimiter: if e == "tsv" { Some('\t') } else { a.opt("delimiter").and_then(|d| d.chars().next()) },
+                    ..Default::default()
+                };
                 Loaded::Sheet(sheet::csv::read(&text, &name, &opts))
             }
             "docx" | "docm" => Loaded::Doc(docx::read(&bytes)?),
@@ -429,7 +436,11 @@ fn convert(cx: &mut Ctx, loaded: Loaded, to: &str, a: &Args, output: &str) -> Re
                 "csv" | "tsv" => {
                     let si = only.unwrap_or(0);
                     if only.is_none() && wb.sheets.len() > 1 {
-                        cx.warnings.push(format!("workbook has {} sheets; wrote the first ({}). Use --sheet NAME for another.", wb.sheets.len(), wb.sheets[0].name));
+                        cx.warnings.push(format!(
+                            "workbook has {} sheets; wrote the first ({}). Use --sheet NAME for another.",
+                            wb.sheets.len(),
+                            wb.sheets[0].name
+                        ));
                     }
                     let delim = if to == "tsv" { '\t' } else { a.opt("delimiter").and_then(|d| d.chars().next()).unwrap_or(',') };
                     Ok(one(sheet::csv::write(&wb, si, delim, !a.flag("raw")).into_bytes()))
@@ -530,7 +541,11 @@ fn inspect(cx: &mut Ctx, loaded: Loaded, a: &Args) -> Result<Json> {
                         }
                     }
                 }
-                let mut sj = Json::obj().with("name", s.name.as_str()).with("range", s.data_range().map(|r| Json::from(r.name())).unwrap_or(Json::Null)).with("cells", n).with("formulas", f);
+                let mut sj = Json::obj()
+                    .with("name", s.name.as_str())
+                    .with("range", s.data_range().map(|r| Json::from(r.name())).unwrap_or(Json::Null))
+                    .with("cells", n)
+                    .with("formulas", f);
                 if s.visibility != sheet::Visibility::Visible {
                     sj.set("hidden", true);
                 }
@@ -548,7 +563,8 @@ fn inspect(cx: &mut Ctx, loaded: Loaded, a: &Args) -> Result<Json> {
                 sheets.push(sj);
             }
             let mut j = Json::obj().with("type", "spreadsheet").with("sheets", Json::Arr(sheets));
-            let names: Vec<(String, Json)> = wb.names.iter().filter(|n| !n.hidden && !n.name.starts_with("_xlnm.")).map(|n| (n.name.clone(), Json::from(n.formula.as_str()))).collect();
+            let names: Vec<(String, Json)> =
+                wb.names.iter().filter(|n| !n.hidden && !n.name.starts_with("_xlnm.")).map(|n| (n.name.clone(), Json::from(n.formula.as_str()))).collect();
             if !names.is_empty() {
                 j.set("names", Json::Obj(names));
             }
@@ -609,7 +625,14 @@ pub fn doc_outline(doc: &Doc) -> Json {
             docx::Block::Para(_) => pi += 1,
             docx::Block::Table(t) => {
                 let head: Vec<Json> = t.rows.first().map(|r| r.cells.iter().map(|c| Json::from(cell_text(&c.blocks))).collect()).unwrap_or_default();
-                tables.push(Json::obj().with("table", tables.len()).with("first_paragraph", pi).with("rows", t.rows.len()).with("cols", t.grid.len().max(t.rows.first().map_or(0, |r| r.cells.len()))).with("first_row", Json::Arr(head)));
+                tables.push(
+                    Json::obj()
+                        .with("table", tables.len())
+                        .with("first_paragraph", pi)
+                        .with("rows", t.rows.len())
+                        .with("cols", t.grid.len().max(t.rows.first().map_or(0, |r| r.cells.len())))
+                        .with("first_row", Json::Arr(head)),
+                );
                 pi += count_paras(std::slice::from_ref(b));
             }
         }
@@ -629,7 +652,13 @@ pub fn doc_outline(doc: &Doc) -> Json {
     if !doc.title.is_empty() {
         j.set("title", doc.title.as_str());
     }
-    j.set("page", Json::obj().with("width_pt", doc.page.width).with("height_pt", doc.page.height).with("margins_pt", Json::Arr(vec![doc.page.top.into(), doc.page.right.into(), doc.page.bottom.into(), doc.page.left.into()])));
+    j.set(
+        "page",
+        Json::obj()
+            .with("width_pt", doc.page.width)
+            .with("height_pt", doc.page.height)
+            .with("margins_pt", Json::Arr(vec![doc.page.top.into(), doc.page.right.into(), doc.page.bottom.into(), doc.page.left.into()])),
+    );
     j.set("paragraphs", paras.len());
     j.set("words", doc.text().split_whitespace().count());
     j.set("outline", Json::Arr(outline));
@@ -698,13 +727,24 @@ fn inspect_text(j: &Json) -> String {
             let pg = j.get("page");
             let w = pg.and_then(|p| p.get_num("width_pt")).unwrap_or(0.0);
             let h = pg.and_then(|p| p.get_num("height_pt")).unwrap_or(0.0);
-            s.push_str(&format!("document: {} paragraphs, {} words, page {}x{} pt\n", j.get_num("paragraphs").unwrap_or(0.0), j.get_num("words").unwrap_or(0.0), w, h));
+            s.push_str(&format!(
+                "document: {} paragraphs, {} words, page {}x{} pt\n",
+                j.get_num("paragraphs").unwrap_or(0.0),
+                j.get_num("words").unwrap_or(0.0),
+                w,
+                h
+            ));
             if let Some(t) = j.get_str("title") {
                 s.push_str(&format!("  title: {t}\n"));
             }
             for o in j.get("outline").and_then(|x| x.arr()).unwrap_or(&[]) {
                 let lvl = o.get_num("level").unwrap_or(1.0) as usize;
-                s.push_str(&format!("  #{:<4} {}{}\n", o.get_num("paragraph").unwrap_or(0.0), "  ".repeat(lvl.saturating_sub(1)), o.get_str("text").unwrap_or("")));
+                s.push_str(&format!(
+                    "  #{:<4} {}{}\n",
+                    o.get_num("paragraph").unwrap_or(0.0),
+                    "  ".repeat(lvl.saturating_sub(1)),
+                    o.get_str("text").unwrap_or("")
+                ));
             }
             for t in j.get("tables").and_then(|x| x.arr()).unwrap_or(&[]) {
                 let head: Vec<&str> = t.get("first_row").and_then(|x| x.arr()).map(|a| a.iter().filter_map(|x| x.str()).collect()).unwrap_or_default();
@@ -902,7 +942,9 @@ fn cmd_eval(cx: &mut Ctx, a: &Args) -> Result<()> {
     let v = formula::eval_formula(&wb, si, &f, &opts)?;
     if a.flag("json") {
         let j = match &v {
-            formula::V::Arr(arr) => Json::Arr((0..arr.rows).map(|r| Json::Arr((0..arr.cols).map(|c| sheet::spec::value_json(&arr.get(r, c).to_value())).collect())).collect()),
+            formula::V::Arr(arr) => {
+                Json::Arr((0..arr.rows).map(|r| Json::Arr((0..arr.cols).map(|c| sheet::spec::value_json(&arr.get(r, c).to_value())).collect())).collect())
+            }
             other => sheet::spec::value_json(&other.to_value()),
         };
         cx.host.print(&format!("{}\n", j.to_text()));

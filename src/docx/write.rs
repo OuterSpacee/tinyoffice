@@ -402,7 +402,12 @@ impl<'a> W<'a> {
         }
         s.push_str("<w:tblLayout w:type=\"fixed\"/>");
         if t.cell_pad != (0.0, 0.0) {
-            let _ = write!(s, "<w:tblCellMar><w:top w:w=\"{}\" w:type=\"dxa\"/><w:bottom w:w=\"{}\" w:type=\"dxa\"/></w:tblCellMar>", tw(t.cell_pad.0), tw(t.cell_pad.1));
+            let _ = write!(
+                s,
+                "<w:tblCellMar><w:top w:w=\"{}\" w:type=\"dxa\"/><w:bottom w:w=\"{}\" w:type=\"dxa\"/></w:tblCellMar>",
+                tw(t.cell_pad.0),
+                tw(t.cell_pad.1)
+            );
         }
         s.push_str("<w:tblLook w:val=\"04A0\" w:firstRow=\"1\" w:lastRow=\"0\" w:firstColumn=\"1\" w:lastColumn=\"0\" w:noHBand=\"0\" w:noVBand=\"1\"/></w:tblPr><w:tblGrid>");
         for g in &t.grid {
@@ -761,9 +766,17 @@ pub fn write(doc: &Doc) -> Result<Vec<u8>, Error> {
                 pkg.set_rels(&part, &rels);
             }
             pkg.write(&part, xml.into_bytes());
-            pkg.set_content_type(&part, &format!("application/vnd.openxmlformats-officedocument.wordprocessingml.{}+xml", if header { "header" } else { "footer" }));
+            pkg.set_content_type(
+                &part,
+                &format!("application/vnd.openxmlformats-officedocument.wordprocessingml.{}+xml", if header { "header" } else { "footer" }),
+            );
             let id = format!("rId{}", main_rels_saved.len() + 1);
-            main_rels_saved.push(opc::Rel { id: id.clone(), rel_type: format!("{RT_BASE}{}", if header { "header" } else { "footer" }), target: name, external: false });
+            main_rels_saved.push(opc::Rel {
+                id: id.clone(),
+                rel_type: format!("{RT_BASE}{}", if header { "header" } else { "footer" }),
+                target: name,
+                external: false,
+            });
             let _ = write!(sect_refs, "<w:{}Reference w:type=\"{kind}\" r:id=\"{id}\"/>", if header { "header" } else { "footer" });
         }
     }
@@ -824,7 +837,16 @@ pub fn write(doc: &Doc) -> Result<Vec<u8>, Error> {
     sect.push_str(&sect_refs);
     let landscape = p.width > p.height;
     let _ = write!(sect, "<w:pgSz w:w=\"{}\" w:h=\"{}\"{}/>", tw(p.width), tw(p.height), if landscape { " w:orient=\"landscape\"" } else { "" });
-    let _ = write!(sect, "<w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"{}\" w:footer=\"{}\" w:gutter=\"0\"/>", tw(p.top), tw(p.right), tw(p.bottom), tw(p.left), tw(p.header), tw(p.footer));
+    let _ = write!(
+        sect,
+        "<w:pgMar w:top=\"{}\" w:right=\"{}\" w:bottom=\"{}\" w:left=\"{}\" w:header=\"{}\" w:footer=\"{}\" w:gutter=\"0\"/>",
+        tw(p.top),
+        tw(p.right),
+        tw(p.bottom),
+        tw(p.left),
+        tw(p.header),
+        tw(p.footer)
+    );
     sect.push_str("<w:cols w:space=\"720\"/>");
     if doc.title_page {
         sect.push_str("<w:titlePg/>");

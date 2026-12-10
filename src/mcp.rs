@@ -188,7 +188,13 @@ fn command(name: &str, a: &Json) -> std::result::Result<(Vec<String>, Option<Vec
                 (Some(i), _) => i,
                 (None, Some(c)) => {
                     stdin = Some(c.into_bytes());
-                    let from = s(a, "from").unwrap_or_else(|| if stdin.as_ref().is_some_and(|c| c.trim_ascii_start().first() == Some(&b'{')) { "json".into() } else { "md".into() });
+                    let from = s(a, "from").unwrap_or_else(|| {
+                        if stdin.as_ref().is_some_and(|c| c.trim_ascii_start().first() == Some(&b'{')) {
+                            "json".into()
+                        } else {
+                            "md".into()
+                        }
+                    });
                     v.extend(["--from".into(), from]);
                     "-".into()
                 }
@@ -223,7 +229,13 @@ fn command(name: &str, a: &Json) -> std::result::Result<(Vec<String>, Option<Vec
                 for (k, val) in cells {
                     let t = match val {
                         Json::Str(x) => x.clone(),
-                        Json::Bool(x) => if *x { "TRUE".into() } else { "FALSE".into() },
+                        Json::Bool(x) => {
+                            if *x {
+                                "TRUE".into()
+                            } else {
+                                "FALSE".into()
+                            }
+                        }
                         Json::Null => String::new(),
                         o => o.to_text(),
                     };
@@ -375,7 +387,9 @@ mod tests {
         // Create a workbook from inline JSON, then evaluate against it.
         let r = handle(&h, r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"office_convert","arguments":{"content":"{\"sheets\":[{\"name\":\"S\",\"rows\":[[1,2,\"=A1+B1\"]]}]}","output":"t.xlsx"}}}"#).unwrap();
         assert!(r.contains("\"isError\":false"), "{r}");
-        let r = handle(&h, r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"office_calc","arguments":{"formula":"=C1*10","path":"t.xlsx"}}}"#).unwrap();
+        let r =
+            handle(&h, r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"office_calc","arguments":{"formula":"=C1*10","path":"t.xlsx"}}}"#)
+                .unwrap();
         assert!(r.contains("\"text\":\"30\\n\""), "{r}");
         let r = handle(&h, r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"office_read","arguments":{"path":"missing.docx"}}}"#).unwrap();
         assert!(r.contains("\"isError\":true"), "{r}");
