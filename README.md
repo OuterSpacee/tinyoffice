@@ -1,8 +1,28 @@
-# tinyoffice
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-on-dark.svg">
+    <img src="docs/brand/wordmark-on-light.svg" alt="tinyoffice" height="52">
+  </picture>
+</h1>
 
-**Word, Excel and PowerPoint for agents and scripts: read, create, edit, recalculate and render office files with one 1.5 MiB binary.**
+<p align="center"><b>Word, Excel and PowerPoint for scripts and agents</b></p>
 
-Documentation: [synvor.com/open-source/tinyoffice](https://synvor.com/open-source/tinyoffice)
+<p align="center">
+  <a href="https://www.npmjs.com/package/tinyoffice"><img src="https://img.shields.io/npm/v/tinyoffice?label=npm&color=4F8FF7" alt="npm version"></a>
+  <a href="https://crates.io/crates/tinyoffice"><img src="https://img.shields.io/crates/v/tinyoffice?label=crates.io&color=4F8FF7" alt="crates.io version"></a>
+  <a href="https://github.com/OuterSpacee/tinyoffice/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/OuterSpacee/tinyoffice/ci.yml?branch=main&label=CI" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-8b949e" alt="Licence: Apache-2.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://synvor.com/open-source/tinyoffice">Documentation</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#for-ai-agents">For AI agents</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#benchmarks">Benchmarks</a>
+</p>
+
+Read, create, edit, recalculate and render office files with one 1.5 MiB binary.
 
 ![Documents rendered by tinyoffice: an invoice, a report with a chart, a slide and a spreadsheet](docs/hero.png)
 
