@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 const N: usize = 255;
 
+#[rustfmt::skip] // one function per entry, kept compact
 pub fn lookup(name: &str) -> Option<Def> {
     use Imp::*;
     let d = |min: usize, max: usize, imp: Imp| Some(Def { min, max, imp });
@@ -140,13 +141,21 @@ fn vhlookup(ctx: &mut Ctx, a: &[Expr], vertical: bool) -> R {
     let approx_mode = if a.len() > 3 && !matches!(a[3], Expr::Missing) {
         let v = scalar(ctx, &a[3]);
         to_bool(&v)?
-    } else { a.len() <= 3 };
+    } else {
+        a.len() <= 3
+    };
     if idx < 1.0 {
         return Err(XlError::Value);
     }
     let width = if vertical { table.cols } else { table.rows };
     let full_width = match ctx.eval(&a[1]) {
-        V::Ref(r) => if vertical { r.cols() } else { r.rows() },
+        V::Ref(r) => {
+            if vertical {
+                r.cols()
+            } else {
+                r.rows()
+            }
+        }
         _ => width,
     };
     if idx as usize > full_width {
@@ -157,16 +166,16 @@ fn vhlookup(ctx: &mut Ctx, a: &[Expr], vertical: bool) -> R {
         if let V::Err(e) = x {
             return V::Err(*e);
         }
-        let found = if approx_mode {
-            approx(&keys, x, false)
-        } else {
-            keys.iter().position(|k| lookup_eq(x, k, true))
-        };
+        let found = if approx_mode { approx(&keys, x, false) } else { keys.iter().position(|k| lookup_eq(x, k, true)) };
         match found {
             Some(i) => {
                 let j = idx as usize - 1;
                 if vertical {
-                    if j < table.cols { table.get(i, j).clone() } else { V::Blank }
+                    if j < table.cols {
+                        table.get(i, j).clone()
+                    } else {
+                        V::Blank
+                    }
                 } else if j < table.rows {
                     table.get(j, i).clone()
                 } else {
@@ -229,7 +238,13 @@ fn f_match(ctx: &mut Ctx, a: &[Expr]) -> R {
     let x = eval_arr(ctx, &a[0]);
     let x = ctx.deref(x);
     let vals = vector(ctx, &a[1])?;
-    let mt = if a.len() > 2 && !matches!(a[2], Expr::Missing) { super::functions::num_arg(ctx, &a[2])? } else if a.len() > 2 { 0.0 } else { 1.0 };
+    let mt = if a.len() > 2 && !matches!(a[2], Expr::Missing) {
+        super::functions::num_arg(ctx, &a[2])?
+    } else if a.len() > 2 {
+        0.0
+    } else {
+        1.0
+    };
     let one = |x: &V| -> V {
         if let V::Err(e) = x {
             return V::Err(*e);

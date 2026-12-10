@@ -174,10 +174,9 @@ pub fn parse_number(s: &str) -> Option<f64> {
         let int_end = t.find(['.', 'e', 'E']).unwrap_or(t.len());
         let int = &t[..int_end];
         let groups: Vec<&str> = int.split(',').collect();
-        if groups.len() > 1
-            && (groups[0].is_empty() || groups[0].len() > 3 || groups[1..].iter().any(|g| g.len() != 3)) {
-                return None;
-            }
+        if groups.len() > 1 && (groups[0].is_empty() || groups[0].len() > 3 || groups[1..].iter().any(|g| g.len() != 3)) {
+            return None;
+        }
         t = format!("{}{}", int.replace(',', ""), &t[int_end..]);
     }
     let b = t.as_bytes();

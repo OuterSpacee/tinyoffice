@@ -328,7 +328,14 @@ impl OutlineBuilder for Outline {
         self.segs.push(Seg::C(px + 2.0 / 3.0 * (qx - px), py + 2.0 / 3.0 * (qy - py), ex + 2.0 / 3.0 * (qx - ex), ey + 2.0 / 3.0 * (qy - ey), ex, ey));
     }
     fn curve_to(&mut self, x1: f32, y1: f32, x2: f32, y2: f32, x: f32, y: f32) {
-        self.segs.push(Seg::C(self.ox + x1 * self.s, self.oy - y1 * self.s, self.ox + x2 * self.s, self.oy - y2 * self.s, self.ox + x * self.s, self.oy - y * self.s));
+        self.segs.push(Seg::C(
+            self.ox + x1 * self.s,
+            self.oy - y1 * self.s,
+            self.ox + x2 * self.s,
+            self.oy - y2 * self.s,
+            self.ox + x * self.s,
+            self.oy - y * self.s,
+        ));
     }
     fn close(&mut self) {
         self.segs.push(Seg::Z);

@@ -207,6 +207,7 @@ fn cash_and_dates(ctx: &mut Ctx, v: &Expr, d: &Expr) -> Result<(Vec<f64>, Vec<f6
     Ok((vals, dates))
 }
 
+#[rustfmt::skip] // one function per entry, kept compact
 pub fn lookup(name: &str) -> Option<Def> {
     use Imp::*;
     let d = |min: usize, max: usize, imp: Imp| Some(Def { min, max, imp });

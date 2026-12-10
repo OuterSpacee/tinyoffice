@@ -13,4 +13,7 @@ pub mod parse;
 
 pub use eval::{eval_formula, recalc, set_stack_budget, v_to_string, CalcOptions, CalcReport, MAX_EVAL_NESTING, MAX_LAMBDA_DEPTH, V};
 pub use functions::names;
-pub use parse::{check_reference_args, parse, parse_entered, to_string, translate, BinOp, Expr, RefExpr, RefKind, XlError, MAX_FUNCTION_NESTING, MAX_PAREN_NESTING, MAX_SIGNS};
+pub use parse::{
+    check_reference_args, parse, parse_entered, to_string, translate, BinOp, Expr, RefExpr, RefKind, XlError, MAX_FUNCTION_NESTING, MAX_PAREN_NESTING,
+    MAX_SIGNS,
+};

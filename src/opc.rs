@@ -253,10 +253,7 @@ impl Package {
                 ct = Some(ContentTypes::parse(&zip.read(e)?)?);
                 continue;
             }
-            parts.push(Part {
-                name: e.name.clone(),
-                data: Data::Raw { method: e.method, crc: e.crc, size: e.size, raw: zip.raw(e).to_vec() },
-            });
+            parts.push(Part { name: e.name.clone(), data: Data::Raw { method: e.method, crc: e.crc, size: e.size, raw: zip.raw(e).to_vec() } });
         }
         let content_types = ct.ok_or_else(|| Error::new("not an Office Open XML package: [Content_Types].xml is missing"))?;
         Ok(Package { parts, content_types, ct_dirty: false })
@@ -268,8 +265,7 @@ impl Package {
 
     fn index(&self, name: &str) -> Option<usize> {
         let name = name.trim_start_matches('/');
-        self.parts.iter().position(|p| p.name == name)
-            .or_else(|| self.parts.iter().position(|p| p.name.eq_ignore_ascii_case(name)))
+        self.parts.iter().position(|p| p.name == name).or_else(|| self.parts.iter().position(|p| p.name.eq_ignore_ascii_case(name)))
     }
 
     pub fn has(&self, name: &str) -> bool {
@@ -387,29 +383,17 @@ impl Package {
 
     /// Resolved part name of the target of relationship `id` from `source`.
     pub fn rel_target(&self, source: &str, id: &str) -> Option<String> {
-        self.rels(source).into_iter().find(|r| r.id == id).map(|r| {
-            if r.external {
-                r.target
-            } else {
-                resolve_target(source, &r.target)
-            }
-        })
+        self.rels(source).into_iter().find(|r| r.id == id).map(|r| if r.external { r.target } else { resolve_target(source, &r.target) })
     }
 
     /// First relationship of the given kind (short name such as `"styles"`).
     pub fn rel_by_kind(&self, source: &str, kind: &str) -> Option<String> {
-        self.rels(source)
-            .into_iter()
-            .find(|r| r.kind() == kind && !r.external)
-            .map(|r| resolve_target(source, &r.target))
+        self.rels(source).into_iter().find(|r| r.kind() == kind && !r.external).map(|r| resolve_target(source, &r.target))
     }
 
     /// The main document part (target of the root officeDocument relationship).
     pub fn main_part(&self) -> Option<String> {
-        self.rels("")
-            .into_iter()
-            .find(|r| r.rel_type == RT_OFFICE_DOC || r.rel_type == RT_OFFICE_DOC_STRICT)
-            .map(|r| resolve_target("", &r.target))
+        self.rels("").into_iter().find(|r| r.rel_type == RT_OFFICE_DOC || r.rel_type == RT_OFFICE_DOC_STRICT).map(|r| resolve_target("", &r.target))
     }
 
     /// A free part name like `word/media/image{n}.png`.

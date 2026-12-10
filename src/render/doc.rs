@@ -203,7 +203,16 @@ impl<'o, 'a, 'd> L<'o, 'a, 'd> {
     }
 
     /// Break a run's text into words and spaces.
-    fn push_text(&mut self, atoms: &mut Vec<Atom>, text: &str, props: &RunProps, color: u32, link: Option<String>, change: Option<&ChangeKind>, keep_spaces: bool) {
+    fn push_text(
+        &mut self,
+        atoms: &mut Vec<Atom>,
+        text: &str,
+        props: &RunProps,
+        color: u32,
+        link: Option<String>,
+        change: Option<&ChangeKind>,
+        keep_spaces: bool,
+    ) {
         let mut word = String::new();
         let flush_word = |me: &mut Self, atoms: &mut Vec<Atom>, word: &mut String| {
             if word.is_empty() {
@@ -657,10 +666,22 @@ impl<'o, 'a, 'd> L<'o, 'a, 'd> {
                         }
                         let thick = (pc.size * 0.05).max(0.5);
                         if pc.underline && !pc.text.is_empty() {
-                            u.items.push(Item::Line { x1: *x, y1: y + pc.size * 0.12, x2: x + pc.width, y2: y + pc.size * 0.12, stroke: Stroke::solid(pc.color, thick) });
+                            u.items.push(Item::Line {
+                                x1: *x,
+                                y1: y + pc.size * 0.12,
+                                x2: x + pc.width,
+                                y2: y + pc.size * 0.12,
+                                stroke: Stroke::solid(pc.color, thick),
+                            });
                         }
                         if pc.strike && !pc.text.is_empty() {
-                            u.items.push(Item::Line { x1: *x, y1: y - pc.size * 0.28, x2: x + pc.width, y2: y - pc.size * 0.28, stroke: Stroke::solid(pc.color, thick) });
+                            u.items.push(Item::Line {
+                                x1: *x,
+                                y1: y - pc.size * 0.28,
+                                x2: x + pc.width,
+                                y2: y - pc.size * 0.28,
+                                stroke: Stroke::solid(pc.color, thick),
+                            });
                         }
                         if let Some(url) = &pc.link {
                             u.items.push(Item::Link { x: *x, y: y - pc.asc, w: pc.width, h: pc.asc + pc.desc, url: url.clone() });
@@ -980,7 +1001,18 @@ pub fn render_with(doc: &Doc, out: &mut Output, opts: Options) {
     let top = pg.top;
     let bottom = pg.height - pg.bottom;
     out.title = doc.title.clone();
-    let mut l = L { out, doc, opts, fn_num: HashMap::new(), en_num: HashMap::new(), cm_num: HashMap::new(), in_comment: 0, fields: None, tables: Vec::new(), image_keys: HashMap::new() };
+    let mut l = L {
+        out,
+        doc,
+        opts,
+        fn_num: HashMap::new(),
+        en_num: HashMap::new(),
+        cm_num: HashMap::new(),
+        in_comment: 0,
+        fields: None,
+        tables: Vec::new(),
+        image_keys: HashMap::new(),
+    };
     number_notes(&doc.body, &mut l.fn_num, &mut l.en_num, &mut l.cm_num);
     let mut units = l.blocks(&doc.body, x0, width);
     // Endnotes and comments go at the end.
@@ -1087,7 +1119,8 @@ pub fn render_with(doc: &Doc, out: &mut Output, opts: Options) {
         } else {
             u.before
         };
-        let note_h: f32 = u.notes.iter().filter_map(|k| fn_units.get(k)).map(|v| units_height(v) + 2.0).sum::<f32>() + if fn_h == 0.0 && !u.notes.is_empty() { 10.0 } else { 0.0 };
+        let note_h: f32 = u.notes.iter().filter_map(|k| fn_units.get(k)).map(|v| units_height(v) + 2.0).sum::<f32>()
+            + if fn_h == 0.0 && !u.notes.is_empty() { 10.0 } else { 0.0 };
         // Keep-with-next chains: the next unit must fit too.
         let mut chain_h = before + u.h;
         let mut j = i;
@@ -1273,10 +1306,12 @@ End.
 
     #[test]
     fn table_border_colour_and_cell_margins_round_trip() {
-        let mut d = doc_from("| A | B |
+        let mut d = doc_from(
+            "| A | B |
 |---|---|
 | 1 | 2 |
-");
+",
+        );
         let Block::Table(t) = &mut d.body[0] else { panic!("expected a table") };
         assert_eq!(t.border_color, crate::docx::GRID_COLOR);
         assert_eq!(t.cell_pad, (0.0, 0.0));
@@ -1336,7 +1371,8 @@ End.
 
     /// Baselines of the body text lines (size 11) on page 1.
     fn baselines(out: &Output) -> Vec<f32> {
-        let mut ys: Vec<f32> = out.pages[0].items.iter().filter_map(|i| if let Item::Text { y, size, .. } = i { (*size == 11.0).then_some(*y) } else { None }).collect();
+        let mut ys: Vec<f32> =
+            out.pages[0].items.iter().filter_map(|i| if let Item::Text { y, size, .. } = i { (*size == 11.0).then_some(*y) } else { None }).collect();
         ys.sort_by(f32::total_cmp);
         ys.dedup_by(|a, b| (*a - *b).abs() < 0.01);
         ys
@@ -1361,7 +1397,8 @@ End.
     fn task_lists_use_a_box_marker_and_list_spacing() {
         let mut out = Output::new(FontSet::standard_only());
         render(&doc_from("- one\n- two\n\nAfter.\n\n- [x] one\n- [ ] two\n\nAfter."), &mut out);
-        let items: Vec<(String, f32)> = out.pages[0].items.iter().filter_map(|i| if let Item::Text { text, y, .. } = i { Some((text.clone(), *y)) } else { None }).collect();
+        let items: Vec<(String, f32)> =
+            out.pages[0].items.iter().filter_map(|i| if let Item::Text { text, y, .. } = i { Some((text.clone(), *y)) } else { None }).collect();
         let y = |t: &str, n: usize| items.iter().filter(|i| i.0 == t).nth(n).map(|i| i.1).unwrap();
         // A box (or the missing-glyph mark without system fonts) in place of the bullet.
         assert_eq!(items.len(), 10, "{items:?}");
@@ -1386,7 +1423,11 @@ End.
         assert_eq!(tabs(&d), vec![(226.0, TabKind::Center), (451.0, TabKind::Right)]);
         let mut out = Output::new(FontSet::standard_only());
         render(&back, &mut out);
-        let texts: Vec<(String, f32, FontId, f32)> = out.pages[0].items.iter().filter_map(|i| if let Item::Text { text, x, size, font, .. } = i { Some((text.clone(), *x, *font, *size)) } else { None }).collect();
+        let texts: Vec<(String, f32, FontId, f32)> = out.pages[0]
+            .items
+            .iter()
+            .filter_map(|i| if let Item::Text { text, x, size, font, .. } = i { Some((text.clone(), *x, *font, *size)) } else { None })
+            .collect();
         let mut at = |t: &str| texts.iter().find(|i| i.0 == t).map(|i| (i.1, out.fonts.width(i.2, &i.0, i.3)));
         let (l, _) = at("Left").unwrap();
         let (m, mw) = at("Middle").unwrap();
@@ -1402,7 +1443,9 @@ End.
 
     #[test]
     fn wraps_within_margins() {
-        let d = doc_from("A long line of text that certainly does not fit into one line of an A4 page with one inch margins, so it must wrap at least once or twice.");
+        let d = doc_from(
+            "A long line of text that certainly does not fit into one line of an A4 page with one inch margins, so it must wrap at least once or twice.",
+        );
         let mut out = Output::new(FontSet::standard_only());
         render(&d, &mut out);
         let mut maxx: f32 = 0.0;

@@ -1071,12 +1071,12 @@ impl Parser {
                 Tk::Num(n) => Expr::Num(if neg { -n } else { n }),
                 Tk::Str(s) if !neg => Expr::Str(s),
                 Tk::Err(e) if !neg => Expr::Err(e),
-                Tk::Word(w) if !neg && (w.eq_ignore_ascii_case("TRUE") || w.eq_ignore_ascii_case("FALSE")) => {
-                    Expr::Bool(w.eq_ignore_ascii_case("TRUE"))
-                }
+                Tk::Word(w) if !neg && (w.eq_ignore_ascii_case("TRUE") || w.eq_ignore_ascii_case("FALSE")) => Expr::Bool(w.eq_ignore_ascii_case("TRUE")),
                 _ => return Err(self.err("array constants may only contain numbers, text, logical values or errors")),
             };
-            if let Some(r) = rows.last_mut() { r.push(v) }
+            if let Some(r) = rows.last_mut() {
+                r.push(v)
+            }
             match self.next() {
                 Tk::Comma => {}
                 Tk::Semi => rows.push(Vec::new()),
@@ -1107,27 +1107,11 @@ fn is_reference_like(e: &Expr) -> bool {
 }
 
 fn cols_ref(sheet: Option<String>, sheet2: Option<String>, c0: Coord, c1: Coord) -> Expr {
-    Expr::Ref(RefExpr {
-        sheet,
-        sheet2,
-        kind: RefKind::Cols,
-        r0: Coord { idx: 0, abs: true },
-        c0,
-        r1: Coord { idx: MAX_ROWS - 1, abs: true },
-        c1,
-    })
+    Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Cols, r0: Coord { idx: 0, abs: true }, c0, r1: Coord { idx: MAX_ROWS - 1, abs: true }, c1 })
 }
 
 fn rows_ref(sheet: Option<String>, sheet2: Option<String>, r0: Coord, r1: Coord) -> Expr {
-    Expr::Ref(RefExpr {
-        sheet,
-        sheet2,
-        kind: RefKind::Rows,
-        r0,
-        c0: Coord { idx: 0, abs: true },
-        r1,
-        c1: Coord { idx: MAX_COLS - 1, abs: true },
-    })
+    Expr::Ref(RefExpr { sheet, sheet2, kind: RefKind::Rows, r0, c0: Coord { idx: 0, abs: true }, r1, c1: Coord { idx: MAX_COLS - 1, abs: true } })
 }
 
 /// A number as Excel reads it in a formula: digits after the 15th
@@ -1290,18 +1274,15 @@ pub fn walk(e: &Expr, f: &mut dyn FnMut(&Expr)) {
 pub fn needs_xlfn(name: &str) -> Option<&'static str> {
     Some(match name {
         "FILTER" | "SORT" => "_xlfn._xlws.",
-        "XLOOKUP" | "XMATCH" | "IFS" | "SWITCH" | "MAXIFS" | "MINIFS" | "CONCAT" | "TEXTJOIN" | "STDEV.S" | "STDEV.P"
-        | "VAR.S" | "VAR.P" | "MODE.SNGL" | "PERCENTILE.INC" | "PERCENTILE.EXC" | "QUARTILE.INC" | "QUARTILE.EXC"
-        | "RANK.EQ" | "RANK.AVG" | "NORM.DIST" | "NORM.S.DIST" | "NORM.INV" | "NORM.S.INV" | "CEILING.MATH"
-        | "FLOOR.MATH" | "COVARIANCE.P" | "COVARIANCE.S" | "FORECAST.LINEAR" | "ISOWEEKNUM" | "DAYS" | "IFNA"
-        | "XOR" | "UNICHAR" | "UNICODE" | "NUMBERVALUE" | "TEXTBEFORE" | "TEXTAFTER" | "UNIQUE" | "SEQUENCE"
-        | "SORTBY" | "LET" | "CEILING.PRECISE" | "FLOOR.PRECISE" | "T.DIST" | "EXPON.DIST" | "BINOM.DIST"
-        | "POISSON.DIST" | "CHISQ.DIST" | "GAMMA" | "MODE.MULT" | "PERCENTRANK.INC" | "PERCENTRANK.EXC"
-        | "ISFORMULA" | "FORMULATEXT" | "AGGREGATE" | "BITAND" | "BITOR"
-        | "BITXOR" | "ARABIC" | "BASE" | "DECIMAL" | "COT" | "CSC" | "SEC" | "ACOT" | "PDURATION" | "RRI"
-        | "TOCOL" | "TOROW" | "VSTACK" | "HSTACK" | "TAKE" | "DROP" | "CHOOSECOLS" | "CHOOSEROWS" | "TEXTSPLIT"
-        | "VALUETOTEXT" | "ARRAYTOTEXT" | "RANDARRAY" | "LAMBDA" | "COMBINA" | "PERMUTATIONA" | "SHEET" | "SHEETS"
-        | "IFERROR.NA" | "ANCHORARRAY" | "MAP" | "REDUCE" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY" | "ISOMITTED" => "_xlfn.",
+        "XLOOKUP" | "XMATCH" | "IFS" | "SWITCH" | "MAXIFS" | "MINIFS" | "CONCAT" | "TEXTJOIN" | "STDEV.S" | "STDEV.P" | "VAR.S" | "VAR.P" | "MODE.SNGL"
+        | "PERCENTILE.INC" | "PERCENTILE.EXC" | "QUARTILE.INC" | "QUARTILE.EXC" | "RANK.EQ" | "RANK.AVG" | "NORM.DIST" | "NORM.S.DIST" | "NORM.INV"
+        | "NORM.S.INV" | "CEILING.MATH" | "FLOOR.MATH" | "COVARIANCE.P" | "COVARIANCE.S" | "FORECAST.LINEAR" | "ISOWEEKNUM" | "DAYS" | "IFNA" | "XOR"
+        | "UNICHAR" | "UNICODE" | "NUMBERVALUE" | "TEXTBEFORE" | "TEXTAFTER" | "UNIQUE" | "SEQUENCE" | "SORTBY" | "LET" | "CEILING.PRECISE"
+        | "FLOOR.PRECISE" | "T.DIST" | "EXPON.DIST" | "BINOM.DIST" | "POISSON.DIST" | "CHISQ.DIST" | "GAMMA" | "MODE.MULT" | "PERCENTRANK.INC"
+        | "PERCENTRANK.EXC" | "ISFORMULA" | "FORMULATEXT" | "AGGREGATE" | "BITAND" | "BITOR" | "BITXOR" | "ARABIC" | "BASE" | "DECIMAL" | "COT" | "CSC"
+        | "SEC" | "ACOT" | "PDURATION" | "RRI" | "TOCOL" | "TOROW" | "VSTACK" | "HSTACK" | "TAKE" | "DROP" | "CHOOSECOLS" | "CHOOSEROWS" | "TEXTSPLIT"
+        | "VALUETOTEXT" | "ARRAYTOTEXT" | "RANDARRAY" | "LAMBDA" | "COMBINA" | "PERMUTATIONA" | "SHEET" | "SHEETS" | "IFERROR.NA" | "ANCHORARRAY" | "MAP"
+        | "REDUCE" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY" | "ISOMITTED" => "_xlfn.",
         _ => return None,
     })
 }
@@ -1394,7 +1375,16 @@ fn write_expr(e: &Expr, f: bool, s: &mut String, parent_prec: u8, scope: &mut Ve
                 if needs {
                     jobs.push(Job::Text(")"));
                 }
-                jobs.push(Job::Visit(x, if needs { 0 } else if pct { 6 } else { 7 }));
+                jobs.push(Job::Visit(
+                    x,
+                    if needs {
+                        0
+                    } else if pct {
+                        6
+                    } else {
+                        7
+                    },
+                ));
                 if needs {
                     jobs.push(Job::Text("("));
                 }
@@ -1664,10 +1654,29 @@ mod tests {
         assert_eq!(to_string(&parse("ISFORMULA(A1)").unwrap(), true), "_xlfn.ISFORMULA(A1)");
         assert_eq!(to_string(&parse("STDEVA(A1:A9)").unwrap(), true), "STDEVA(A1:A9)");
         // Arguments that must be cell ranges, as in Excel.
-        for bad in ["RANK(3,{1,3,5})", "RANK.AVG(3,A1:A3*1)", "SUMIF({1,2,3},\">1\")", "SUMIFS(A1:A3,{1,2,3},\">1\")", "COUNTIFS({1,2},1)", "SUBTOTAL(9,{1,2})", "ROW({1,2})", "1+SUM(COUNTIF({1},1))"] {
+        for bad in [
+            "RANK(3,{1,3,5})",
+            "RANK.AVG(3,A1:A3*1)",
+            "SUMIF({1,2,3},\">1\")",
+            "SUMIFS(A1:A3,{1,2,3},\">1\")",
+            "COUNTIFS({1,2},1)",
+            "SUBTOTAL(9,{1,2})",
+            "ROW({1,2})",
+            "1+SUM(COUNTIF({1},1))",
+        ] {
             assert!(parse_entered(bad).is_err(), "{bad}");
         }
-        for good in ["RANK(2,(A1:A2,A3))", "RANK(2,IF(TRUE,A1:A3))", "RANK(2,OFFSET(A1,0,0,3))", "SUMIF(A1:A3,\">1\")", "SUMIF(A1:A3,\">1\",B1:B3)", "ROW()", "ROWS({1,2})", "COUNTIFS(A1:A3,\">1\",Sheet2!B:B,1)", "SUMIFS(Total,Region,\"East\")"] {
+        for good in [
+            "RANK(2,(A1:A2,A3))",
+            "RANK(2,IF(TRUE,A1:A3))",
+            "RANK(2,OFFSET(A1,0,0,3))",
+            "SUMIF(A1:A3,\">1\")",
+            "SUMIF(A1:A3,\">1\",B1:B3)",
+            "ROW()",
+            "ROWS({1,2})",
+            "COUNTIFS(A1:A3,\">1\",Sheet2!B:B,1)",
+            "SUMIFS(Total,Region,\"East\")",
+        ] {
             assert!(parse_entered(good).is_ok(), "{good}");
         }
         // One pair of parentheses, as typed.
@@ -1732,7 +1741,21 @@ mod tests {
 
     #[test]
     fn lambda_parameters() {
-        for bad in ["LAMBDA(A1,1)", "LAMBDA(x,x,1)", "LAMBDA(x,X,1)", "LAMBDA(a.b,1)", "LAMBDA(1,2)", "LAMBDA(\"x\",1)", "LAMBDA(TRUE,1)", "LAMBDA(RC,1)", "LAMBDA(R1C1,1)", "LAMBDA()", "LAMBDA(,1)", "LAMBDA(Sheet1!x,1)", "1+LAMBDA(x,LAMBDA(x1,y,A2,1))(1)"] {
+        for bad in [
+            "LAMBDA(A1,1)",
+            "LAMBDA(x,x,1)",
+            "LAMBDA(x,X,1)",
+            "LAMBDA(a.b,1)",
+            "LAMBDA(1,2)",
+            "LAMBDA(\"x\",1)",
+            "LAMBDA(TRUE,1)",
+            "LAMBDA(RC,1)",
+            "LAMBDA(R1C1,1)",
+            "LAMBDA()",
+            "LAMBDA(,1)",
+            "LAMBDA(Sheet1!x,1)",
+            "1+LAMBDA(x,LAMBDA(x1,y,A2,1))(1)",
+        ] {
             assert!(parse_entered(bad).is_err(), "{bad}");
         }
         for good in ["LAMBDA(x,y,x+y)(1,)", "LAMBDA(r,c,r*c)", "LAMBDA(_a,\\b,c2d,x?,1)", "LAMBDA(1)", "LAMBDA(rate,cost,rate*cost)"] {

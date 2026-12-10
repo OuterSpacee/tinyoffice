@@ -115,16 +115,39 @@ pub fn write(out: &mut Output, page: usize) -> String {
             Item::Image { x, y, w, h, key } => {
                 if let Some(b) = out.images.get(key) {
                     let ct = crate::image::sniff(b).content_type();
-                    let _ = writeln!(s, "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" xlink:href=\"data:{ct};base64,{}\"/>", num(*x), num(*y), num(*w), num(*h), base64(b));
+                    let _ = writeln!(
+                        s,
+                        "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" xlink:href=\"data:{ct};base64,{}\"/>",
+                        num(*x),
+                        num(*y),
+                        num(*w),
+                        num(*h),
+                        base64(b)
+                    );
                 }
             }
             Item::Link { x, y, w, h, url } => {
-                let _ = writeln!(s, "<a xlink:href=\"{}\"><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"transparent\"/></a>", esc(url), num(*x), num(*y), num(*w), num(*h));
+                let _ = writeln!(
+                    s,
+                    "<a xlink:href=\"{}\"><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"transparent\"/></a>",
+                    esc(url),
+                    num(*x),
+                    num(*y),
+                    num(*w),
+                    num(*h)
+                );
             }
             Item::Clip { x, y, w, h } => {
                 clip_id += 1;
                 depth += 1;
-                let _ = writeln!(s, "<clipPath id=\"c{clip_id}\"><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/></clipPath><g clip-path=\"url(#c{clip_id})\">", num(*x), num(*y), num(*w), num(*h));
+                let _ = writeln!(
+                    s,
+                    "<clipPath id=\"c{clip_id}\"><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/></clipPath><g clip-path=\"url(#c{clip_id})\">",
+                    num(*x),
+                    num(*y),
+                    num(*w),
+                    num(*h)
+                );
             }
             Item::Unclip => {
                 if depth > 0 {

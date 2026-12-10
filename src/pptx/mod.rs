@@ -74,7 +74,19 @@ pub struct TPara {
 
 impl TPara {
     pub fn new(size: f32) -> TPara {
-        TPara { runs: Vec::new(), level: 0, bullet: Bullet::None, align: Align::Left, size, color: 0, mar_l: 0.0, indent: 0.0, space_before: 0.0, space_after: 0.0, line: 1.0 }
+        TPara {
+            runs: Vec::new(),
+            level: 0,
+            bullet: Bullet::None,
+            align: Align::Left,
+            size,
+            color: 0,
+            mar_l: 0.0,
+            indent: 0.0,
+            space_before: 0.0,
+            space_after: 0.0,
+            line: 1.0,
+        }
     }
     pub fn text(&self) -> String {
         self.runs.iter().map(|r| if r.br { "\n" } else { r.text.as_str() }).collect()
@@ -321,7 +333,17 @@ impl<'a> Builder<'a> {
 
     /// One slide from a title, body blocks, optional visuals and notes.
     #[allow(clippy::too_many_arguments)]
-    fn slide(&mut self, title: &str, subtitle: Option<&str>, body: Vec<TPara>, images: Vec<(String, String)>, tables: Vec<(Vec<Vec<String>>, Vec<Align>)>, charts: Vec<Chart>, notes: String, title_slide: bool) {
+    fn slide(
+        &mut self,
+        title: &str,
+        subtitle: Option<&str>,
+        body: Vec<TPara>,
+        images: Vec<(String, String)>,
+        tables: Vec<(Vec<Vec<String>>, Vec<Align>)>,
+        charts: Vec<Chart>,
+        notes: String,
+        title_slide: bool,
+    ) {
         let (sw, sh) = (self.deck.width, self.deck.height);
         let mut s = Slide { notes, ..Default::default() };
         if title_slide {
@@ -358,7 +380,13 @@ impl<'a> Builder<'a> {
         let avail_h = sh - top - 32.0;
         let visuals = images.len() + tables.len() + charts.len();
         let full_w = sw - 2.0 * MARGIN;
-        let (text_w, vis_x, vis_w) = if body.is_empty() { (0.0, MARGIN, full_w) } else if visuals > 0 { (full_w * 0.48, MARGIN + full_w * 0.52, full_w * 0.48) } else { (full_w, 0.0, 0.0) };
+        let (text_w, vis_x, vis_w) = if body.is_empty() {
+            (0.0, MARGIN, full_w)
+        } else if visuals > 0 {
+            (full_w * 0.48, MARGIN + full_w * 0.52, full_w * 0.48)
+        } else {
+            (full_w, 0.0, 0.0)
+        };
         if !body.is_empty() {
             let mut paras = body;
             fit(&mut paras, text_w, avail_h);
@@ -373,7 +401,14 @@ impl<'a> Builder<'a> {
                 if let Some((key, iw, ih)) = self.image(&src) {
                     let k = (vis_w / iw).min(each_h / ih).min(1.5);
                     let (w, h) = (iw * k, ih * k);
-                    s.shapes.push(Shape::new(&format!("Picture {}", n + 2), vis_x + (vis_w - w) / 2.0, y + (each_h - h) / 2.0, w, h, Content::Picture { key, alt }));
+                    s.shapes.push(Shape::new(
+                        &format!("Picture {}", n + 2),
+                        vis_x + (vis_w - w) / 2.0,
+                        y + (each_h - h) / 2.0,
+                        w,
+                        h,
+                        Content::Picture { key, alt },
+                    ));
                 } else {
                     self.deck.warnings.push(format!("image not found: {src}"));
                 }
@@ -404,14 +439,33 @@ impl<'a> Builder<'a> {
                                         }
                                     }
                                 }
-                                TableCell { text: TextBox { paras: vec![p], anchor: Anchor::Middle, insets: [5.0, 2.0, 5.0, 2.0], wrap: true }, fill: Some(if ri == 0 { ACCENT } else if ri % 2 == 0 { 0xE9EDF3 } else { 0xFFFFFF }), border: None, span: 1, merged: false }
+                                TableCell {
+                                    text: TextBox { paras: vec![p], anchor: Anchor::Middle, insets: [5.0, 2.0, 5.0, 2.0], wrap: true },
+                                    fill: Some(if ri == 0 {
+                                        ACCENT
+                                    } else if ri % 2 == 0 {
+                                        0xE9EDF3
+                                    } else {
+                                        0xFFFFFF
+                                    }),
+                                    border: None,
+                                    span: 1,
+                                    merged: false,
+                                }
                             })
                             .collect();
                         (row_h, cells)
                     })
                     .collect::<Vec<_>>();
                 let h = row_h * rows.len() as f32;
-                s.shapes.push(Shape::new(&format!("Table {}", n + 2), vis_x, y, vis_w, h, Content::Table { cols: vec![vis_w / ncols as f32; ncols], rows, header: true }));
+                s.shapes.push(Shape::new(
+                    &format!("Table {}", n + 2),
+                    vis_x,
+                    y,
+                    vis_w,
+                    h,
+                    Content::Table { cols: vec![vis_w / ncols as f32; ncols], rows, header: true },
+                ));
                 y += each_h + 12.0;
             }
             for c in charts {
@@ -518,11 +572,7 @@ impl<'a> Builder<'a> {
                             r.cells
                                 .iter()
                                 .map(|c| {
-                                    c.blocks
-                                        .iter()
-                                        .filter_map(|b| if let Block::Para(p) = b { Some(p.text()) } else { None })
-                                        .collect::<Vec<_>>()
-                                        .join(" ")
+                                    c.blocks.iter().filter_map(|b| if let Block::Para(p) = b { Some(p.text()) } else { None }).collect::<Vec<_>>().join(" ")
                                 })
                                 .collect()
                         })
@@ -531,7 +581,12 @@ impl<'a> Builder<'a> {
                         .rows
                         .get(1)
                         .or(t.rows.first())
-                        .map(|r| r.cells.iter().map(|c| c.blocks.iter().find_map(|b| if let Block::Para(p) = b { Some(p.props.align) } else { None }).unwrap_or(Align::Left)).collect())
+                        .map(|r| {
+                            r.cells
+                                .iter()
+                                .map(|c| c.blocks.iter().find_map(|b| if let Block::Para(p) = b { Some(p.props.align) } else { None }).unwrap_or(Align::Left))
+                                .collect()
+                        })
                         .unwrap_or_default();
                     tables.push((rows, aligns));
                 }
@@ -711,7 +766,9 @@ pub fn from_json(j: &Json, load: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Dec
             _ => Vec::new(),
         };
         let tables: Vec<(Vec<Vec<String>>, Vec<Align>)> = match s.get("table") {
-            Some(Json::Arr(rows)) => vec![(rows.iter().map(|r| r.arr().map(|c| c.iter().map(json_text).collect()).unwrap_or_else(|| vec![json_text(r)])).collect(), Vec::new())],
+            Some(Json::Arr(rows)) => {
+                vec![(rows.iter().map(|r| r.arr().map(|c| c.iter().map(json_text).collect()).unwrap_or_else(|| vec![json_text(r)])).collect(), Vec::new())]
+            }
             Some(_) => return Err(ctx("\"table\" must be an array of rows")),
             None => Vec::new(),
         };
@@ -939,7 +996,10 @@ pub fn to_json(d: &Deck) -> Json {
                             }
                         }
                         Content::Table { rows, .. } => {
-                            j.set("table", Json::Arr(rows.iter().map(|(_, cells)| Json::Arr(cells.iter().map(|c| Json::from(c.text.text())).collect())).collect()));
+                            j.set(
+                                "table",
+                                Json::Arr(rows.iter().map(|(_, cells)| Json::Arr(cells.iter().map(|c| Json::from(c.text.text())).collect())).collect()),
+                            );
                         }
                         Content::Chart(c) => j.set("chart", c.to_json()),
                         Content::None => {}

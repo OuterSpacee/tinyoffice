@@ -164,11 +164,13 @@ fn draw_text(out: &mut Output, pi: usize, tb: &TextBox, x: f32, y: f32, w: f32, 
     let inner_w = (w - li - ri).max(1.0);
     let (lines, total) = layout(out, tb, inner_w);
     let inner_h = h - ti - bi;
-    let top = y + ti + match tb.anchor {
-        Anchor::Top => 0.0,
-        Anchor::Middle => (inner_h - total) / 2.0,
-        Anchor::Bottom => inner_h - total,
-    };
+    let top = y
+        + ti
+        + match tb.anchor {
+            Anchor::Top => 0.0,
+            Anchor::Middle => (inner_h - total) / 2.0,
+            Anchor::Bottom => inner_h - total,
+        };
     for (ly, line) in lines {
         let shift = match line.align {
             Align::Center => (line.avail.min(inner_w - line.left) - line.width) / 2.0,

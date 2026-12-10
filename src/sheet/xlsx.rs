@@ -63,7 +63,12 @@ pub fn read(bytes: &[u8]) -> Result<Workbook, Error> {
     if let Some(pr) = wb_doc.root.child(NS_S, "workbookPr") {
         wb.date1904 = pr.attr("date1904").is_some_and(|v| v == "1" || v == "true");
     }
-    let theme = rels.iter().find(|r| r.kind() == "theme").and_then(|r| pkg.read_xml(&target(r)).ok()).map(|d| theme_colors(&d)).unwrap_or_else(|| super::styles::DEFAULT_THEME.to_vec());
+    let theme = rels
+        .iter()
+        .find(|r| r.kind() == "theme")
+        .and_then(|r| pkg.read_xml(&target(r)).ok())
+        .map(|d| theme_colors(&d))
+        .unwrap_or_else(|| super::styles::DEFAULT_THEME.to_vec());
     let styles_part = rels.iter().find(|r| r.kind() == "styles").map(target);
     wb.styles = match &styles_part {
         Some(p) => match pkg.read_xml(p) {
@@ -233,7 +238,9 @@ fn encode_escapes(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for (i, c) in s.char_indices() {
         let u = c as u32;
-        if (u < 0x20 && c != '\t' && c != '\n' && c != '\r') || (c == '_' && s[i..].len() >= 7 && s.as_bytes().get(i + 1) == Some(&b'x') && s.as_bytes().get(i + 6) == Some(&b'_')) {
+        if (u < 0x20 && c != '\t' && c != '\n' && c != '\r')
+            || (c == '_' && s[i..].len() >= 7 && s.as_bytes().get(i + 1) == Some(&b'x') && s.as_bytes().get(i + 6) == Some(&b'_'))
+        {
             out.push_str(&format!("_x{:04X}_", u));
         } else {
             out.push(c);
@@ -395,7 +402,8 @@ fn read_sheet(bytes: &[u8], sheet: &mut Sheet, sst: &[SstEntry], warnings: &mut 
                                             }
                                             "dataTable" => {
                                                 if !warned_table {
-                                                    warnings.push(format!("sheet '{}': what-if data tables are not recalculated; cached values kept", sheet.name));
+                                                    warnings
+                                                        .push(format!("sheet '{}': what-if data tables are not recalculated; cached values kept", sheet.name));
                                                     warned_table = true;
                                                 }
                                             }
@@ -565,9 +573,30 @@ fn returns_array(e: &Expr) -> bool {
         Expr::Func(n, args) => {
             matches!(
                 n.as_str(),
-                "FILTER" | "SORT" | "SORTBY" | "UNIQUE" | "SEQUENCE" | "RANDARRAY" | "TRANSPOSE" | "MMULT" | "TAKE" | "DROP"
-                    | "VSTACK" | "HSTACK" | "TOCOL" | "TOROW" | "CHOOSECOLS" | "CHOOSEROWS" | "TEXTSPLIT" | "FREQUENCY" | "ANCHORARRAY"
-                    | "MAP" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY"
+                "FILTER"
+                    | "SORT"
+                    | "SORTBY"
+                    | "UNIQUE"
+                    | "SEQUENCE"
+                    | "RANDARRAY"
+                    | "TRANSPOSE"
+                    | "MMULT"
+                    | "TAKE"
+                    | "DROP"
+                    | "VSTACK"
+                    | "HSTACK"
+                    | "TOCOL"
+                    | "TOROW"
+                    | "CHOOSECOLS"
+                    | "CHOOSEROWS"
+                    | "TEXTSPLIT"
+                    | "FREQUENCY"
+                    | "ANCHORARRAY"
+                    | "MAP"
+                    | "SCAN"
+                    | "BYROW"
+                    | "BYCOL"
+                    | "MAKEARRAY"
             ) || (n == "LET" && args.last().is_some_and(returns_array))
                 || (matches!(n.as_str(), "IF" | "IFERROR" | "IFNA" | "CHOOSE") && args.iter().skip(1).any(returns_array))
         }
@@ -892,11 +921,38 @@ fn insert_before(src: &str, frag: &str, before: &[&str]) -> Result<String, Error
 }
 
 const AFTER_SHEETDATA: &[&str] = &[
-    "sheetCalcPr", "sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState", "dataConsolidate",
-    "customSheetViews", "mergeCells", "phoneticPr", "conditionalFormatting", "dataValidations", "hyperlinks",
-    "printOptions", "pageMargins", "pageSetup", "headerFooter", "rowBreaks", "colBreaks", "customProperties",
-    "cellWatches", "ignoredErrors", "smartTags", "drawing", "legacyDrawing", "legacyDrawingHF", "picture",
-    "oleObjects", "controls", "webPublishItems", "tableParts", "extLst",
+    "sheetCalcPr",
+    "sheetProtection",
+    "protectedRanges",
+    "scenarios",
+    "autoFilter",
+    "sortState",
+    "dataConsolidate",
+    "customSheetViews",
+    "mergeCells",
+    "phoneticPr",
+    "conditionalFormatting",
+    "dataValidations",
+    "hyperlinks",
+    "printOptions",
+    "pageMargins",
+    "pageSetup",
+    "headerFooter",
+    "rowBreaks",
+    "colBreaks",
+    "customProperties",
+    "cellWatches",
+    "ignoredErrors",
+    "smartTags",
+    "drawing",
+    "legacyDrawing",
+    "legacyDrawingHF",
+    "picture",
+    "oleObjects",
+    "controls",
+    "webPublishItems",
+    "tableParts",
+    "extLst",
 ];
 
 fn splice_sheet(orig: &str, sheet: &Sheet, cols_changed: bool, merges_changed: bool, sst: &mut SstOut, refs: &mut usize) -> Result<String, Error> {

@@ -335,7 +335,8 @@ fn bullet_char(t: &str) -> String {
 }
 
 pub fn roman(mut n: u32) -> String {
-    const T: [(u32, &str); 13] = [(1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")];
+    const T: [(u32, &str); 13] =
+        [(1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")];
     let mut s = String::new();
     for (v, r) in T {
         while n >= v {
@@ -394,7 +395,8 @@ fn parse_styles(doc: &Document, ctx: &mut Ctx) {
             let l = np.child(NS_W, "ilvl").and_then(|e| e.attr_any(NS_W, "val")).and_then(|v| v.parse().ok()).unwrap_or(0);
             Some((n, l))
         });
-        let outline = ppr.as_ref().and_then(|p| p.child(NS_W, "outlineLvl")).and_then(|e| e.attr_any(NS_W, "val")).and_then(|v| v.parse::<u8>().ok()).filter(|l| *l < 9);
+        let outline =
+            ppr.as_ref().and_then(|p| p.child(NS_W, "outlineLvl")).and_then(|e| e.attr_any(NS_W, "val")).and_then(|v| v.parse::<u8>().ok()).filter(|l| *l < 9);
         let def = StyleDef {
             name: s.child(NS_W, "name").and_then(|n| n.attr_any(NS_W, "val")).unwrap_or(&id).to_string(),
             based_on: s.child(NS_W, "basedOn").and_then(|n| n.attr_any(NS_W, "val")).map(String::from),
@@ -454,14 +456,8 @@ fn parse_numbering(doc: &Document) -> Numbering {
 }
 
 fn theme_fonts(doc: &Document) -> (String, String) {
-    let get = |which: &str| -> String {
-        doc.root
-            .find(NS_A, which)
-            .and_then(|f| f.child(NS_A, "latin"))
-            .and_then(|l| l.attr("typeface"))
-            .unwrap_or("")
-            .to_string()
-    };
+    let get =
+        |which: &str| -> String { doc.root.find(NS_A, which).and_then(|f| f.child(NS_A, "latin")).and_then(|l| l.attr("typeface")).unwrap_or("").to_string() };
     (get("minorFont"), get("majorFont"))
 }
 

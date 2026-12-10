@@ -255,18 +255,35 @@ pub fn write(out: &mut Output) -> Result<Vec<u8>> {
                             Some(Img::Jpeg { w: jw, h: jh, comps, data }) => {
                                 let id = w.reserve();
                                 let cs = if comps == 1 { "/DeviceGray" } else { "/DeviceRGB" };
-                                w.stream(id, &format!("<< /Type /XObject /Subtype /Image /Width {jw} /Height {jh} /ColorSpace {cs} /BitsPerComponent 8 /Filter /DCTDecode >>"), &data, false);
+                                w.stream(
+                                    id,
+                                    &format!(
+                                        "<< /Type /XObject /Subtype /Image /Width {jw} /Height {jh} /ColorSpace {cs} /BitsPerComponent 8 /Filter /DCTDecode >>"
+                                    ),
+                                    &data,
+                                    false,
+                                );
                                 Some(id)
                             }
                             Some(Img::Raw { w: rw, h: rh, rgb, alpha }) => {
                                 let smask = alpha.map(|a| {
                                     let id = w.reserve();
-                                    w.stream(id, &format!("<< /Type /XObject /Subtype /Image /Width {rw} /Height {rh} /ColorSpace /DeviceGray /BitsPerComponent 8 >>"), &a, true);
+                                    w.stream(
+                                        id,
+                                        &format!("<< /Type /XObject /Subtype /Image /Width {rw} /Height {rh} /ColorSpace /DeviceGray /BitsPerComponent 8 >>"),
+                                        &a,
+                                        true,
+                                    );
                                     id
                                 });
                                 let id = w.reserve();
                                 let sm = smask.map(|i| format!(" /SMask {i} 0 R")).unwrap_or_default();
-                                w.stream(id, &format!("<< /Type /XObject /Subtype /Image /Width {rw} /Height {rh} /ColorSpace /DeviceRGB /BitsPerComponent 8{sm} >>"), &rgb, true);
+                                w.stream(
+                                    id,
+                                    &format!("<< /Type /XObject /Subtype /Image /Width {rw} /Height {rh} /ColorSpace /DeviceRGB /BitsPerComponent 8{sm} >>"),
+                                    &rgb,
+                                    true,
+                                );
                                 Some(id)
                             }
                             _ => None,
@@ -334,7 +351,10 @@ pub fn write(out: &mut Output) -> Result<Vec<u8>> {
         }
         let page = w.reserve();
         let annots = if annot_refs.is_empty() { String::new() } else { format!(" /Annots [{}]", annot_refs.join(" ")) };
-        w.obj(page, &format!("<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 {} {}] /Resources {res} /Contents {content} 0 R{annots} >>", num(pw), num(ph)));
+        w.obj(
+            page,
+            &format!("<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 {} {}] /Resources {res} /Contents {content} 0 R{annots} >>", num(pw), num(ph)),
+        );
         page_ids.push(page);
     }
     // Fonts.

@@ -56,6 +56,7 @@ for f in fonts:
         print(f, 'missing', missing, file=sys.stderr)
     name = f.upper().replace('-', '_')
     out.append(f'/// {f}: ascent {int(desc["Ascent"])}, descent {int(desc["Descent"])}, cap height {int(desc.get("CapHeight", 0))}')
+    out.append('#[rustfmt::skip] // sixteen widths per row')
     out.append(f'pub const {name}: [u16; 224] = [')
     for i in range(0, 224, 16):
         out.append('    ' + ', '.join(str(x) for x in arr[i:i+16]) + ',')

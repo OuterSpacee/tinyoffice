@@ -22,17 +22,37 @@ pub enum Anchor {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum EditOp {
-    Replace { find: String, replace: String },
+    Replace {
+        find: String,
+        replace: String,
+    },
     /// Fill `{{key}}` placeholders. Arrays of objects repeat the table row
     /// that mentions `{{array.field}}`.
     Fill(Json),
-    InsertParagraph { anchor: Anchor, after: bool, text: String, style: Option<String> },
+    InsertParagraph {
+        anchor: Anchor,
+        after: bool,
+        text: String,
+        style: Option<String>,
+    },
     DeleteParagraph(Anchor),
     /// Append a row to table `table` (document order), copying the
     /// formatting of row `like` (default: the last row).
-    InsertRow { table: usize, like: Option<usize>, cells: Vec<String> },
-    DeleteRow { table: usize, row: usize },
-    SetCell { table: usize, row: usize, col: usize, text: String },
+    InsertRow {
+        table: usize,
+        like: Option<usize>,
+        cells: Vec<String>,
+    },
+    DeleteRow {
+        table: usize,
+        row: usize,
+    },
+    SetCell {
+        table: usize,
+        row: usize,
+        col: usize,
+        text: String,
+    },
     /// Presentations only: add, delete, duplicate or move a slide.
     Slide(crate::pptx::slides::SlideOp),
 }
@@ -149,10 +169,9 @@ fn set_t(t: &mut Element, text: &str) {
         // DrawingML keeps whitespace without xml:space.
         return;
     }
-    if (text.starts_with(' ') || text.ends_with(' ') || text.contains("  "))
-        && t.attr("xml:space").is_none() {
-            t.attrs.push(Attr { name: "xml:space".into(), ns: None, value: "preserve".into() });
-        }
+    if (text.starts_with(' ') || text.ends_with(' ') || text.contains("  ")) && t.attr("xml:space").is_none() {
+        t.attrs.push(Attr { name: "xml:space".into(), ns: None, value: "preserve".into() });
+    }
 }
 
 /// Replace every occurrence of `find` in one paragraph. Returns the count.
@@ -499,7 +518,9 @@ fn apply_body(root: &mut Element, op: &EditOp, report: &mut EditReport) -> Resul
             // (then the new paragraph joins the list).
             let is_list_style = |v: &str| v.to_ascii_lowercase().starts_with("list");
             let tpr = template.child(NS_W, "pPr");
-            let in_list = tpr.is_some_and(|ppr| ppr.child(NS_W, "numPr").is_some() || ppr.child(NS_W, "pStyle").and_then(|s| s.attr_ns(NS_W, "val")).is_some_and(is_list_style));
+            let in_list = tpr.is_some_and(|ppr| {
+                ppr.child(NS_W, "numPr").is_some() || ppr.child(NS_W, "pStyle").and_then(|s| s.attr_ns(NS_W, "val")).is_some_and(is_list_style)
+            });
             let join_list = in_list && style.as_deref().is_some_and(is_list_style);
             let leave_list = in_list && !join_list;
             if let Some(ppr) = tpr {
@@ -559,7 +580,10 @@ fn apply_body(root: &mut Element, op: &EditOp, report: &mut EditReport) -> Resul
             if rows.is_empty() {
                 return Err(Error::new("table has no rows to copy"));
             }
-            let src = like.map(|l| rows.get(l).copied()).unwrap_or(rows.last().copied()).ok_or_else(|| Error::new(format!("table {table} has no row {}", like.unwrap_or(0))))?;
+            let src = like
+                .map(|l| rows.get(l).copied())
+                .unwrap_or(rows.last().copied())
+                .ok_or_else(|| Error::new(format!("table {table} has no row {}", like.unwrap_or(0))))?;
             let mut row = match &tbl.children[src] {
                 Node::Element(e) => e.clone(),
                 _ => unreachable!(),
@@ -708,10 +732,13 @@ fn slide_op(o: &Json) -> Result<Option<crate::pptx::slides::SlideOp>, Error> {
             Json::Str(t) => (t.clone(), Vec::new(), None),
             _ => {
                 let body = match a.get("body").or_else(|| a.get("bullets")) {
-                    Some(Json::Arr(items)) => items.iter().map(|i| match i {
-                        Json::Str(s) => s.clone(),
-                        other => json_text(other),
-                    }).collect(),
+                    Some(Json::Arr(items)) => items
+                        .iter()
+                        .map(|i| match i {
+                            Json::Str(s) => s.clone(),
+                            other => json_text(other),
+                        })
+                        .collect(),
                     Some(Json::Str(s)) => s.lines().map(String::from).collect(),
                     _ => Vec::new(),
                 };
@@ -755,7 +782,11 @@ pub fn ops_from_json(j: &Json) -> Result<Vec<EditOp>, Error> {
                 Json::Str(s) => s.clone(),
                 other => json_text(other),
             });
-            ops.push(EditOp::InsertRow { table: o.get_num("table").unwrap_or(0.0) as usize, like: o.get_num("like").map(|x| x as usize), cells: cells.collect() });
+            ops.push(EditOp::InsertRow {
+                table: o.get_num("table").unwrap_or(0.0) as usize,
+                like: o.get_num("like").map(|x| x as usize),
+                cells: cells.collect(),
+            });
         } else if let Some(op) = slide_op(o)? {
             ops.push(EditOp::Slide(op));
         } else if let Some(r) = o.get_num("delete_row") {

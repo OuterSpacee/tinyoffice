@@ -102,7 +102,11 @@ pub fn date_fn(year: f64, month: f64, day: f64, date1904: bool) -> Option<f64> {
     // Serial of the first of the month, then add days.
     let first = if !date1904 && yy == 1900 && mm <= 2 {
         // Within the fake-leap-year window compute directly in serial space.
-        if mm == 1 { 1 } else { 32 }
+        if mm == 1 {
+            1
+        } else {
+            32
+        }
     } else {
         let days = days_from_civil(yy, mm, 1);
         let base = if date1904 { EPOCH_1904_01_01 } else { EPOCH_1899_12_30 };
@@ -138,14 +142,10 @@ pub fn days_in_month(y: i64, m: u32) -> u32 {
     }
 }
 
-const MONTHS: [&str; 12] = [
-    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
-    "december",
-];
+const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 pub fn month_name(m: u32) -> &'static str {
-    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-        [(m.clamp(1, 12) - 1) as usize]
+    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][(m.clamp(1, 12) - 1) as usize]
 }
 
 pub fn day_name(weekday0_sunday: u32) -> &'static str {
@@ -157,8 +157,13 @@ fn parse_month(s: &str) -> Option<u32> {
     if l.len() < 3 {
         return None;
     }
-    MONTHS.iter().position(|m| m.starts_with(&l) || (l.len() >= 3 && m[..3] == l[..3] && m.starts_with(&l))).map(|i| i as u32 + 1)
-        .or_else(|| if l == "sept" { Some(9) } else { None })
+    MONTHS.iter().position(|m| m.starts_with(&l) || (l.len() >= 3 && m[..3] == l[..3] && m.starts_with(&l))).map(|i| i as u32 + 1).or_else(|| {
+        if l == "sept" {
+            Some(9)
+        } else {
+            None
+        }
+    })
 }
 
 /// Parse a time string like `13:45`, `1:45 PM`, `13:45:30.5`. Returns a day fraction.
@@ -247,11 +252,14 @@ fn valid(y: i64, m: u32, d: u32) -> Option<(i64, u32, u32)> {
 }
 
 fn parse_date_only(s: &str) -> Option<(i64, u32, u32)> {
-    let toks: Vec<&str> = s
-        .split(['-', '/', ' ', ',', '.'])
-        .filter(|t| !t.is_empty())
-        .collect();
-    let num = |t: &str| -> Option<i64> { if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() { t.parse().ok() } else { None } };
+    let toks: Vec<&str> = s.split(['-', '/', ' ', ',', '.']).filter(|t| !t.is_empty()).collect();
+    let num = |t: &str| -> Option<i64> {
+        if t.chars().all(|c| c.is_ascii_digit()) && !t.is_empty() {
+            t.parse().ok()
+        } else {
+            None
+        }
+    };
     match toks.len() {
         3 => {
             let (a, b, c) = (toks[0], toks[1], toks[2]);

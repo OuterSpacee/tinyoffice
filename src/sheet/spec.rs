@@ -381,7 +381,8 @@ pub fn to_json(wb: &Workbook, only: Option<usize>) -> Json {
         }
     }
     let mut out = Json::obj().with("sheets", Json::Arr(sheets));
-    let names: Vec<(String, Json)> = wb.names.iter().filter(|n| !n.hidden && !n.name.starts_with("_xlnm.")).map(|n| (n.name.clone(), Json::Str(n.formula.clone()))).collect();
+    let names: Vec<(String, Json)> =
+        wb.names.iter().filter(|n| !n.hidden && !n.name.starts_with("_xlnm.")).map(|n| (n.name.clone(), Json::Str(n.formula.clone()))).collect();
     if !names.is_empty() {
         out.set("names", Json::Obj(names));
     }
@@ -447,7 +448,10 @@ mod tests {
 
     #[test]
     fn build_and_recalc() {
-        let j = Json::parse(r#"{"sheets":[{"name":"S","rows":[["a",2,"=B1*3"],["d","2024-03-05",null]],"styles":{"B1":{"num_fmt":"0.00"}}}],"names":{"Two":"S!$B$1"}}"#).unwrap();
+        let j = Json::parse(
+            r#"{"sheets":[{"name":"S","rows":[["a",2,"=B1*3"],["d","2024-03-05",null]],"styles":{"B1":{"num_fmt":"0.00"}}}],"names":{"Two":"S!$B$1"}}"#,
+        )
+        .unwrap();
         let mut wb = from_json(&j).unwrap();
         wb.sheets[0].set_formula(2, 0, "Two+1");
         let rep = wb.recalc(&Default::default());

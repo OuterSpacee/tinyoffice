@@ -173,12 +173,7 @@ fn tokenize(code: &str) -> Vec<Section> {
                     cur.is_date = true;
                 } else if let Some(cond) = parse_cond(&s) {
                     cur.cond = Some(cond);
-                } else if [
-                    "black", "white", "red", "green", "blue", "yellow", "magenta", "cyan",
-                ]
-                .contains(&l.as_str())
-                    || l.starts_with("color")
-                {
+                } else if ["black", "white", "red", "green", "blue", "yellow", "magenta", "cyan"].contains(&l.as_str()) || l.starts_with("color") {
                     cur.color = Some(s.clone());
                 }
                 // DBNum, locale ids and other modifiers are ignored.
@@ -362,7 +357,13 @@ impl NumFmt {
             match chosen {
                 Some(s) => (s, x.abs(), x < 0.0),
                 None => {
-                    let s = if numeric.len() > 2 { numeric[2] } else if numeric.len() == 2 && numeric[1].cond.is_none() { numeric[1] } else { numeric[0] };
+                    let s = if numeric.len() > 2 {
+                        numeric[2]
+                    } else if numeric.len() == 2 && numeric[1].cond.is_none() {
+                        numeric[1]
+                    } else {
+                        numeric[0]
+                    };
                     (s, x.abs(), x < 0.0)
                 }
             }
@@ -403,11 +404,7 @@ impl NumFmt {
 
     /// Format text with the text section (4th, or a sole section containing @).
     pub fn format_text(&self, s: &str) -> Formatted {
-        let sec = if self.sections.len() >= 4 {
-            Some(&self.sections[3])
-        } else {
-            self.sections.iter().find(|x| x.has_text)
-        };
+        let sec = if self.sections.len() >= 4 { Some(&self.sections[3]) } else { self.sections.iter().find(|x| x.has_text) };
         match sec {
             Some(sec) => {
                 let mut out = String::new();
@@ -567,19 +564,18 @@ fn format_number(sec: &Section, x: f64) -> (String, bool) {
     };
     let ndec = frac_ph.len();
     let mut exponent = 0i32;
-    if exp_pos.is_some()
-        && x != 0.0 {
-            // Mantissa digits before the point determine the exponent step.
-            let step = int_ph.len().max(1) as i32;
-            let e = x.abs().log10().floor() as i32;
-            exponent = if step > 1 { e.div_euclid(step) * step } else { e - (int_ph.len() as i32 - 1).max(0) };
-            x /= 10f64.powi(exponent);
-            let r = round_half_up(x, ndec as i32);
-            if r >= 10f64.powi(int_ph.len().max(1) as i32) {
-                x = r / 10f64.powi(step);
-                exponent += step;
-            }
+    if exp_pos.is_some() && x != 0.0 {
+        // Mantissa digits before the point determine the exponent step.
+        let step = int_ph.len().max(1) as i32;
+        let e = x.abs().log10().floor() as i32;
+        exponent = if step > 1 { e.div_euclid(step) * step } else { e - (int_ph.len() as i32 - 1).max(0) };
+        x /= 10f64.powi(exponent);
+        let r = round_half_up(x, ndec as i32);
+        if r >= 10f64.powi(int_ph.len().max(1) as i32) {
+            x = r / 10f64.powi(step);
+            exponent += step;
         }
+    }
     let r = round_half_up(x, ndec as i32);
     let all_zero = r == 0.0;
     let s = format!("{:.*}", ndec, r);
@@ -877,11 +873,7 @@ fn format_date(sec: &Section, x: f64, date1904: bool) -> String {
     let s = ((day_ms / 1000) % 60) as u32;
     let frac_ms = (day_ms % 1000) as u32;
     let has_ampm = sec.toks.iter().any(|t| matches!(t, Tok::AmPm(_)));
-    let weekday = if date1904 {
-        ((rounded.floor() as i64 + 5).rem_euclid(7)) as u32
-    } else {
-        ((rounded.floor() as i64 + 6).rem_euclid(7)) as u32
-    };
+    let weekday = if date1904 { ((rounded.floor() as i64 + 5).rem_euclid(7)) as u32 } else { ((rounded.floor() as i64 + 6).rem_euclid(7)) as u32 };
     let mut out = String::new();
     for t in &sec.toks {
         match t {

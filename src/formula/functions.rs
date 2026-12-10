@@ -31,6 +31,7 @@ pub fn names() -> Vec<&'static str> {
     v
 }
 
+#[rustfmt::skip] // grouped by category
 pub const ALL: &[&str] = &[
     // logical
     "IF", "IFS", "IFERROR", "IFNA", "AND", "OR", "XOR", "NOT", "TRUE", "FALSE", "SWITCH", "CHOOSE", "LET",
@@ -75,6 +76,7 @@ pub const ALL: &[&str] = &[
     "DB", "VDB", "EFFECT", "NOMINAL", "CUMIPMT", "CUMPRINC", "PDURATION", "RRI", "ISPMT", "DOLLARDE", "DOLLARFR",
 ];
 
+#[rustfmt::skip] // one function per entry, kept compact
 pub fn lookup(name: &str) -> Option<Def> {
     use Imp::*;
     let d = |min: usize, max: usize, imp: Imp| Some(Def { min, max, imp });
@@ -390,8 +392,18 @@ fn f_if(ctx: &mut Ctx, a: &[Expr]) -> R {
     let c = ctx.deref(c);
     if let V::Arr(arr) = &c {
         // Array condition: evaluate both branches as arrays and pick element-wise.
-        let t = if a.len() > 1 { let v = ctx.eval(&a[1]); ctx.deref(v) } else { V::Bool(true) };
-        let f = if a.len() > 2 { let v = ctx.eval(&a[2]); ctx.deref(v) } else { V::Bool(false) };
+        let t = if a.len() > 1 {
+            let v = ctx.eval(&a[1]);
+            ctx.deref(v)
+        } else {
+            V::Bool(true)
+        };
+        let f = if a.len() > 2 {
+            let v = ctx.eval(&a[2]);
+            ctx.deref(v)
+        } else {
+            V::Bool(false)
+        };
         let (rows, cols) = (arr.rows.max(dims(&t).0).max(dims(&f).0), arr.cols.max(dims(&t).1).max(dims(&f).1));
         let mut data = Vec::with_capacity(rows * cols);
         for r in 0..rows {
@@ -453,12 +465,7 @@ fn f_iferror(ctx: &mut Ctx, a: &[Expr]) -> R {
         V::Arr(arr) if arr.data.iter().any(|x| x.is_err()) => {
             let alt = ctx.eval(&a[1]);
             let alt = ctx.deref(alt);
-            let data = arr
-                .data
-                .iter()
-                .enumerate()
-                .map(|(i, x)| if x.is_err() { elem(&alt, i / arr.cols, i % arr.cols) } else { x.clone() })
-                .collect();
+            let data = arr.data.iter().enumerate().map(|(i, x)| if x.is_err() { elem(&alt, i / arr.cols, i % arr.cols) } else { x.clone() }).collect();
             Ok(V::Arr(Rc::new(Arr::new(arr.rows, arr.cols, data))))
         }
         other => Ok(other),
@@ -473,12 +480,8 @@ fn f_ifna(ctx: &mut Ctx, a: &[Expr]) -> R {
         V::Arr(arr) if arr.data.contains(&V::Err(XlError::NA)) => {
             let alt = ctx.eval(&a[1]);
             let alt = ctx.deref(alt);
-            let data = arr
-                .data
-                .iter()
-                .enumerate()
-                .map(|(i, x)| if *x == V::Err(XlError::NA) { elem(&alt, i / arr.cols, i % arr.cols) } else { x.clone() })
-                .collect();
+            let data =
+                arr.data.iter().enumerate().map(|(i, x)| if *x == V::Err(XlError::NA) { elem(&alt, i / arr.cols, i % arr.cols) } else { x.clone() }).collect();
             Ok(V::Arr(Rc::new(Arr::new(arr.rows, arr.cols, data))))
         }
         other => Ok(other),

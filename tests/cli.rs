@@ -68,7 +68,19 @@ fn markdown_docx_round_trip() {
     assert_eq!(m.run(&["convert", "r.md", "r.docx"]).0, 0);
     let (code, md) = m.run(&["convert", "r.docx", "-", "--to", "md"]);
     assert_eq!(code, 0);
-    for want in ["# Report", "**bold**", "*italic*", "[link](https://example.com)", "## Data", "| Item | Qty |", "| --- | --: |", "| Pears | 12 |", "- one", "   1. nested", "[^1]: The footnote."] {
+    for want in [
+        "# Report",
+        "**bold**",
+        "*italic*",
+        "[link](https://example.com)",
+        "## Data",
+        "| Item | Qty |",
+        "| --- | --: |",
+        "| Pears | 12 |",
+        "- one",
+        "   1. nested",
+        "[^1]: The footnote.",
+    ] {
         assert!(md.contains(want), "missing {want:?} in\n{md}");
     }
     let (_, outline) = m.run(&["inspect", "r.docx"]);
@@ -182,16 +194,22 @@ fn chart_and_errors() {
 #[test]
 fn docx_settings_only_name_notes_that_exist() {
     let m = Mem::default();
-    m.put("plain.md", "# Title
+    m.put(
+        "plain.md",
+        "# Title
 
 Text.
-");
-    m.put("notes.md", "# Title
+",
+    );
+    m.put(
+        "notes.md",
+        "# Title
 
 Text[^1].
 
 [^1]: A note.
-");
+",
+    );
     assert_eq!(m.run(&["convert", "plain.md", "plain.docx"]).0, 0);
     assert_eq!(m.run(&["convert", "notes.md", "notes.docx"]).0, 0);
     let part = |file: &str, name: &str| -> Option<String> {

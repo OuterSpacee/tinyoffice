@@ -23,7 +23,20 @@ fn hex(c: u32) -> String {
 const TREE_START: &str = "<p:nvGrpSpPr><p:cNvPr id=\"1\" name=\"\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"0\" cy=\"0\"/></a:xfrm></p:grpSpPr>";
 
 fn theme_xml() -> String {
-    let colors = [("dk1", "000000"), ("lt1", "FFFFFF"), ("dk2", "1F3A5F"), ("lt2", "E7E6E6"), ("accent1", "4472C4"), ("accent2", "ED7D31"), ("accent3", "A5A5A5"), ("accent4", "FFC000"), ("accent5", "5B9BD5"), ("accent6", "70AD47"), ("hlink", "0563C1"), ("folHlink", "954F72")];
+    let colors = [
+        ("dk1", "000000"),
+        ("lt1", "FFFFFF"),
+        ("dk2", "1F3A5F"),
+        ("lt2", "E7E6E6"),
+        ("accent1", "4472C4"),
+        ("accent2", "ED7D31"),
+        ("accent3", "A5A5A5"),
+        ("accent4", "FFC000"),
+        ("accent5", "5B9BD5"),
+        ("accent6", "70AD47"),
+        ("hlink", "0563C1"),
+        ("folHlink", "954F72"),
+    ];
     let mut s = format!("{HDR}<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"tinyoffice\"><a:themeElements><a:clrScheme name=\"tinyoffice\">");
     for (k, v) in colors {
         let _ = write!(s, "<a:{k}><a:srgbClr val=\"{v}\"/></a:{k}>");
@@ -302,7 +315,14 @@ impl<'a> SlideW<'a> {
                             Anchor::Middle => "ctr",
                             Anchor::Bottom => "b",
                         };
-                        let _ = write!(s, "</a:txBody><a:tcPr marL=\"{}\" marR=\"{}\" marT=\"{}\" marB=\"{}\" anchor=\"{anchor}\">", e(c.text.insets[0]), e(c.text.insets[2]), e(c.text.insets[1]), e(c.text.insets[3]));
+                        let _ = write!(
+                            s,
+                            "</a:txBody><a:tcPr marL=\"{}\" marR=\"{}\" marT=\"{}\" marB=\"{}\" anchor=\"{anchor}\">",
+                            e(c.text.insets[0]),
+                            e(c.text.insets[2]),
+                            e(c.text.insets[1]),
+                            e(c.text.insets[3])
+                        );
                         for side in ["lnL", "lnR", "lnT", "lnB"] {
                             let _ = write!(s, "<a:{side} w=\"6350\"><a:solidFill><a:srgbClr val=\"BFBFBF\"/></a:solidFill></a:{side}>");
                         }
@@ -329,7 +349,15 @@ impl<'a> SlideW<'a> {
                 if let Ok(bytes) = crate::sheet::xlsx::write(&chart_workbook(c)) {
                     self.pkg.write(&embed, bytes);
                     self.pkg.ensure_default("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-                    self.pkg.set_rels(&part, &[opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}package"), target: format!("../embeddings/Microsoft_Excel_Worksheet{n}.xlsx"), external: false }]);
+                    self.pkg.set_rels(
+                        &part,
+                        &[opc::Rel {
+                            id: "rId1".into(),
+                            rel_type: format!("{RT_BASE}package"),
+                            target: format!("../embeddings/Microsoft_Excel_Worksheet{n}.xlsx"),
+                            external: false,
+                        }],
+                    );
                 }
                 let rid = self.rel("chart", &format!("../charts/chart{n}.xml"), false);
                 let _ = write!(
@@ -418,7 +446,11 @@ pub fn chart_xml(c: &Chart, external: Option<&str>) -> String {
     let ser = |s: &mut String, i: usize, kind: Kind| {
         let se = &c.series[i];
         let col = hex(PALETTE[i % PALETTE.len()]);
-        let _ = write!(s, "<c:ser><c:idx val=\"{i}\"/><c:order val=\"{i}\"/><c:tx>{}</c:tx>", str_ref(&format!("Sheet1!${}$1", col_letter(i + 1)), std::slice::from_ref(&se.name)));
+        let _ = write!(
+            s,
+            "<c:ser><c:idx val=\"{i}\"/><c:order val=\"{i}\"/><c:tx>{}</c:tx>",
+            str_ref(&format!("Sheet1!${}$1", col_letter(i + 1)), std::slice::from_ref(&se.name))
+        );
         match kind {
             Kind::Line => {
                 let _ = write!(s, "<c:spPr><a:ln w=\"28575\"><a:solidFill><a:srgbClr val=\"{col}\"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val=\"circle\"/><c:size val=\"5\"/><c:spPr><a:solidFill><a:srgbClr val=\"{col}\"/></a:solidFill></c:spPr></c:marker>");
@@ -428,7 +460,11 @@ pub fn chart_xml(c: &Chart, external: Option<&str>) -> String {
             }
             Kind::Pie => {
                 for k in 0..n {
-                    let _ = write!(s, "<c:dPt><c:idx val=\"{k}\"/><c:bubble3D val=\"0\"/><c:spPr><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill></c:spPr></c:dPt>", hex(PALETTE[k % PALETTE.len()]));
+                    let _ = write!(
+                        s,
+                        "<c:dPt><c:idx val=\"{k}\"/><c:bubble3D val=\"0\"/><c:spPr><a:solidFill><a:srgbClr val=\"{}\"/></a:solidFill></c:spPr></c:dPt>",
+                        hex(PALETTE[k % PALETTE.len()])
+                    );
                 }
             }
             _ => {
@@ -436,8 +472,14 @@ pub fn chart_xml(c: &Chart, external: Option<&str>) -> String {
             }
         }
         if kind == Kind::Scatter {
-            let xs: Vec<Option<f64>> = if c.xs.len() >= se.values.len() { c.xs.iter().map(|x| Some(*x)).collect() } else { (1..=se.values.len()).map(|x| Some(x as f64)).collect() };
-            let _ = write!(s, "<c:xVal>{}</c:xVal><c:yVal>{}</c:yVal><c:smooth val=\"0\"/>", num_ref(&data_ref(0, n), &xs), num_ref(&data_ref(i + 1, n), &se.values));
+            let xs: Vec<Option<f64>> =
+                if c.xs.len() >= se.values.len() { c.xs.iter().map(|x| Some(*x)).collect() } else { (1..=se.values.len()).map(|x| Some(x as f64)).collect() };
+            let _ = write!(
+                s,
+                "<c:xVal>{}</c:xVal><c:yVal>{}</c:yVal><c:smooth val=\"0\"/>",
+                num_ref(&data_ref(0, n), &xs),
+                num_ref(&data_ref(i + 1, n), &se.values)
+            );
         } else {
             let _ = write!(s, "<c:cat>{}</c:cat><c:val>{}</c:val>", str_ref(&data_ref(0, n), &cats[..n]), num_ref(&data_ref(i + 1, n), &se.values));
             if kind == Kind::Line {
@@ -550,21 +592,33 @@ pub fn write(deck: &Deck) -> Result<Vec<u8>> {
         let part = format!("ppt/slideLayouts/slideLayout{}.xml", i + 1);
         pkg.write(&part, layout_xml(kind, w, h).into_bytes());
         pkg.set_content_type(&part, &format!("{CT}presentationml.slideLayout+xml"));
-        pkg.set_rels(&part, &[opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}slideMaster"), target: "../slideMasters/slideMaster1.xml".into(), external: false }]);
-        mrels.push(opc::Rel { id: format!("rId{}", i + 1), rel_type: format!("{RT_BASE}slideLayout"), target: format!("../slideLayouts/slideLayout{}.xml", i + 1), external: false });
+        pkg.set_rels(
+            &part,
+            &[opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}slideMaster"), target: "../slideMasters/slideMaster1.xml".into(), external: false }],
+        );
+        mrels.push(opc::Rel {
+            id: format!("rId{}", i + 1),
+            rel_type: format!("{RT_BASE}slideLayout"),
+            target: format!("../slideLayouts/slideLayout{}.xml", i + 1),
+            external: false,
+        });
     }
     mrels.push(opc::Rel { id: "rId4".into(), rel_type: format!("{RT_BASE}theme"), target: "../theme/theme1.xml".into(), external: false });
     pkg.set_rels("ppt/slideMasters/slideMaster1.xml", &mrels);
     pkg.write("ppt/theme/theme1.xml", theme_xml().into_bytes());
     pkg.set_content_type("ppt/theme/theme1.xml", &format!("{CT}theme+xml"));
     let has_notes = deck.slides.iter().any(|s| !s.notes.trim().is_empty());
-    let mut prels: Vec<opc::Rel> = vec![opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}slideMaster"), target: "slideMasters/slideMaster1.xml".into(), external: false }];
+    let mut prels: Vec<opc::Rel> =
+        vec![opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}slideMaster"), target: "slideMasters/slideMaster1.xml".into(), external: false }];
     if has_notes {
         pkg.write("ppt/notesMasters/notesMaster1.xml", notes_master_xml().into_bytes());
         pkg.set_content_type("ppt/notesMasters/notesMaster1.xml", &format!("{CT}presentationml.notesMaster+xml"));
         pkg.write("ppt/theme/theme2.xml", theme_xml().into_bytes());
         pkg.set_content_type("ppt/theme/theme2.xml", &format!("{CT}theme+xml"));
-        pkg.set_rels("ppt/notesMasters/notesMaster1.xml", &[opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}theme"), target: "../theme/theme2.xml".into(), external: false }]);
+        pkg.set_rels(
+            "ppt/notesMasters/notesMaster1.xml",
+            &[opc::Rel { id: "rId1".into(), rel_type: format!("{RT_BASE}theme"), target: "../theme/theme2.xml".into(), external: false }],
+        );
     }
     let mut charts = 0usize;
     let mut media_names = BTreeMap::new();
@@ -573,7 +627,13 @@ pub fn write(deck: &Deck) -> Result<Vec<u8>> {
         let n = i + 1;
         let part = format!("ppt/slides/slide{n}.xml");
         let is_title = sl.shapes.iter().any(|s| s.placeholder == Some(Placeholder::CenterTitle));
-        let layout = if is_title { 1 } else if sl.shapes.iter().any(|s| s.placeholder.is_some()) { 2 } else { 3 };
+        let layout = if is_title {
+            1
+        } else if sl.shapes.iter().any(|s| s.placeholder.is_some()) {
+            2
+        } else {
+            3
+        };
         let mut sw = SlideW { rels: Vec::new(), next_id: 1, pkg: &mut pkg, charts: &mut charts, media_names: &mut media_names, media: &deck.media };
         sw.rel("slideLayout", &format!("../slideLayouts/slideLayout{layout}.xml"), false);
         let mut s = format!("{HDR}<p:sld {NS}><p:cSld>");
@@ -613,7 +673,12 @@ pub fn write(deck: &Deck) -> Result<Vec<u8>> {
     }
     for (kind, target, ct, body) in [
         ("presProps", "presProps.xml", "presentationml.presProps+xml", format!("{HDR}<p:presentationPr {NS}/>")),
-        ("tableStyles", "tableStyles.xml", "presentationml.tableStyles+xml", format!("{HDR}<a:tblStyleLst xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" def=\"{{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}}\"/>")),
+        (
+            "tableStyles",
+            "tableStyles.xml",
+            "presentationml.tableStyles+xml",
+            format!("{HDR}<a:tblStyleLst xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" def=\"{{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}}\"/>"),
+        ),
         ("theme", "theme/theme1.xml", "", String::new()),
     ] {
         let rid = format!("rId{}", prels.len() + 1);

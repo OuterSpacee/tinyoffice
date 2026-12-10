@@ -65,14 +65,17 @@ pub struct Chart {
 impl Chart {
     pub fn from_json(j: &Json) -> Result<Chart> {
         let kind = Kind::parse(j.get_str("type").unwrap_or("bar")).ok_or_else(|| Error::new("chart type must be bar, hbar, line, pie or scatter"))?;
-        let categories: Vec<String> = j.get("categories").or_else(|| j.get("labels")).and_then(|c| c.arr()).map(|a| a.iter().map(json_label).collect()).unwrap_or_default();
+        let categories: Vec<String> =
+            j.get("categories").or_else(|| j.get("labels")).and_then(|c| c.arr()).map(|a| a.iter().map(json_label).collect()).unwrap_or_default();
         let mut series = Vec::new();
         match j.get("series") {
             Some(Json::Arr(a)) => {
                 for (i, s) in a.iter().enumerate() {
                     let (name, vals) = match s {
                         Json::Arr(v) => (format!("Series {}", i + 1), v.clone()),
-                        Json::Obj(_) => (s.get_str("name").unwrap_or("").to_string(), s.get("values").and_then(|v| v.arr()).map(|v| v.to_vec()).unwrap_or_default()),
+                        Json::Obj(_) => {
+                            (s.get_str("name").unwrap_or("").to_string(), s.get("values").and_then(|v| v.arr()).map(|v| v.to_vec()).unwrap_or_default())
+                        }
                         _ => return Err(Error::new("each series must be an object {name, values} or an array of numbers")),
                     };
                     series.push(Series { name, values: vals.iter().map(|v| v.num()).collect() });
@@ -106,7 +109,16 @@ impl Chart {
             .with("categories", Json::Arr(self.categories.iter().map(|c| Json::from(c.as_str())).collect()))
             .with(
                 "series",
-                Json::Arr(self.series.iter().map(|s| Json::obj().with("name", s.name.as_str()).with("values", Json::Arr(s.values.iter().map(|v| v.map(Json::Num).unwrap_or(Json::Null)).collect()))).collect()),
+                Json::Arr(
+                    self.series
+                        .iter()
+                        .map(|s| {
+                            Json::obj()
+                                .with("name", s.name.as_str())
+                                .with("values", Json::Arr(s.values.iter().map(|v| v.map(Json::Num).unwrap_or(Json::Null)).collect()))
+                        })
+                        .collect(),
+                ),
             )
     }
 }
@@ -122,7 +134,15 @@ fn json_label(v: &Json) -> String {
 
 /// Build a chart from a CSV/XLSX table (first column = categories, other
 /// numeric columns = series; header row = names) or a JSON chart spec.
-pub fn spec_from_input(cx: &mut Ctx, path: &str, kind: Option<&str>, title: Option<&str>, xcol: Option<&str>, ycols: Option<&str>, sheet: Option<&str>) -> Result<Chart> {
+pub fn spec_from_input(
+    cx: &mut Ctx,
+    path: &str,
+    kind: Option<&str>,
+    title: Option<&str>,
+    xcol: Option<&str>,
+    ycols: Option<&str>,
+    sheet: Option<&str>,
+) -> Result<Chart> {
     let args: Vec<String> = match sheet {
         Some(s) => vec!["--sheet".into(), s.into()],
         None => Vec::new(),
@@ -219,7 +239,18 @@ pub fn nice_axis(lo: f64, hi: f64, ticks: usize) -> (f64, f64, f64) {
     let raw = (hi - lo) / ticks.max(1) as f64;
     let mag = 10f64.powf(raw.log10().floor());
     let norm = raw / mag;
-    let step = mag * if norm <= 1.0 { 1.0 } else if norm <= 2.0 { 2.0 } else if norm <= 2.5 { 2.5 } else if norm <= 5.0 { 5.0 } else { 10.0 };
+    let step = mag
+        * if norm <= 1.0 {
+            1.0
+        } else if norm <= 2.0 {
+            2.0
+        } else if norm <= 2.5 {
+            2.5
+        } else if norm <= 5.0 {
+            5.0
+        } else {
+            10.0
+        };
     ((lo / step).floor() * step, (hi / step).ceil() * step, step)
 }
 
@@ -470,7 +501,15 @@ fn draw_pie(c: &Chart, out: &mut Output, pi: usize, x: f32, y: f32, w: f32, h: f
         let mid = a + sweep / 2.0;
         if sweep > 0.25 {
             let lw = out.measure(&pct, fs, sans);
-            out.text(pi, cx + mid.cos() * r * 0.65 - lw / 2.0, cy + mid.sin() * r * 0.65 + fs * 0.35, fs, Style::new(Family::Sans, true, false), 0xFFFFFF, &pct);
+            out.text(
+                pi,
+                cx + mid.cos() * r * 0.65 - lw / 2.0,
+                cy + mid.sin() * r * 0.65 + fs * 0.35,
+                fs,
+                Style::new(Family::Sans, true, false),
+                0xFFFFFF,
+                &pct,
+            );
         }
         a += sweep;
     }

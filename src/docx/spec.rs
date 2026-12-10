@@ -217,7 +217,8 @@ pub fn from_json(spec: &Json, load_image: &dyn Fn(&str) -> Option<Vec<u8>>) -> R
                             // Right-align columns whose body cells are all numbers.
                             (0..ncols)
                                 .map(|c| {
-                                    let body: Vec<&Json> = rows.iter().skip(if has_header { 1 } else { 0 }).filter_map(|r| r.arr().and_then(|a| a.get(c))).collect();
+                                    let body: Vec<&Json> =
+                                        rows.iter().skip(if has_header { 1 } else { 0 }).filter_map(|r| r.arr().and_then(|a| a.get(c))).collect();
                                     if !body.is_empty() && body.iter().all(|v| matches!(v, Json::Num(_))) {
                                         "right".to_string()
                                     } else {

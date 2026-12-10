@@ -144,7 +144,13 @@ pub fn read(src: &str, sheet_name: &str, opts: &CsvOptions) -> Workbook {
                 sheet.set_formula(r, c, f);
                 continue;
             }
-            let (v, fmt) = if opts.infer_types { infer(f) } else if f.is_empty() { (Value::Empty, None) } else { (Value::Text(f.clone()), None) };
+            let (v, fmt) = if opts.infer_types {
+                infer(f)
+            } else if f.is_empty() {
+                (Value::Empty, None)
+            } else {
+                (Value::Text(f.clone()), None)
+            };
             if v.is_empty() {
                 continue;
             }

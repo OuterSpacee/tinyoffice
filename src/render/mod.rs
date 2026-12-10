@@ -40,15 +40,56 @@ pub enum Seg {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Item {
     /// Text with its baseline at `y`. All characters are drawable by `font`.
-    Text { x: f32, y: f32, size: f32, font: FontId, text: String, color: u32 },
-    Rect { x: f32, y: f32, w: f32, h: f32, fill: Option<u32>, stroke: Option<Stroke> },
-    Line { x1: f32, y1: f32, x2: f32, y2: f32, stroke: Stroke },
-    Path { segs: Vec<Seg>, fill: Option<u32>, stroke: Option<Stroke> },
+    Text {
+        x: f32,
+        y: f32,
+        size: f32,
+        font: FontId,
+        text: String,
+        color: u32,
+    },
+    Rect {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        fill: Option<u32>,
+        stroke: Option<Stroke>,
+    },
+    Line {
+        x1: f32,
+        y1: f32,
+        x2: f32,
+        y2: f32,
+        stroke: Stroke,
+    },
+    Path {
+        segs: Vec<Seg>,
+        fill: Option<u32>,
+        stroke: Option<Stroke>,
+    },
     /// An image from [`Output::images`].
-    Image { x: f32, y: f32, w: f32, h: f32, key: String },
-    Link { x: f32, y: f32, w: f32, h: f32, url: String },
+    Image {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        key: String,
+    },
+    Link {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        url: String,
+    },
     /// Clip following items (until `Unclip`) to a rectangle.
-    Clip { x: f32, y: f32, w: f32, h: f32 },
+    Clip {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+    },
     Unclip,
 }
 
@@ -198,7 +239,16 @@ pub fn doc_to(cx: &mut Ctx, d: &crate::docx::Doc, to: &str, pages: Option<&str>,
     finish(cx, out, to, pages, dpi, output)
 }
 
-pub fn sheet_to(cx: &mut Ctx, wb: &crate::sheet::Workbook, only: Option<usize>, to: &str, pages: Option<&str>, dpi: f32, output: &str, page: Option<crate::docx::Page>) -> Result<Converted> {
+pub fn sheet_to(
+    cx: &mut Ctx,
+    wb: &crate::sheet::Workbook,
+    only: Option<usize>,
+    to: &str,
+    pages: Option<&str>,
+    dpi: f32,
+    output: &str,
+    page: Option<crate::docx::Page>,
+) -> Result<Converted> {
     let host = cx.host;
     let read = move |p: &str| host.read(p).ok();
     let exists = move |p: &str| host.exists(p);

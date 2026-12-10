@@ -280,7 +280,15 @@ fn decode_png(b: &[u8]) -> Result<Rgba, Error> {
                     }
                     2 => {
                         let (r, g, bb) = (sample(0), sample(1), sample(2));
-                        let a = if trns.len() >= 6 && u16::from_be_bytes([trns[0], trns[1]]) == r && u16::from_be_bytes([trns[2], trns[3]]) == g && u16::from_be_bytes([trns[4], trns[5]]) == bb { 0 } else { 255 };
+                        let a = if trns.len() >= 6
+                            && u16::from_be_bytes([trns[0], trns[1]]) == r
+                            && u16::from_be_bytes([trns[2], trns[3]]) == g
+                            && u16::from_be_bytes([trns[4], trns[5]]) == bb
+                        {
+                            0
+                        } else {
+                            255
+                        };
                         [scale(r), scale(g), scale(bb), a]
                     }
                     3 => {

@@ -69,9 +69,7 @@ pub fn unescape(s: &str) -> Cow<'_, str> {
             "amp" => Some('&'),
             "quot" => Some('"'),
             "apos" => Some('\''),
-            _ if ent.starts_with("#x") || ent.starts_with("#X") => {
-                u32::from_str_radix(&ent[2..], 16).ok().and_then(char::from_u32)
-            }
+            _ if ent.starts_with("#x") || ent.starts_with("#X") => u32::from_str_radix(&ent[2..], 16).ok().and_then(char::from_u32),
             _ if ent.starts_with('#') => ent[1..].parse::<u32>().ok().and_then(char::from_u32),
             _ => None,
         };
@@ -134,10 +132,8 @@ pub fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, Error> {
     }
     if bytes.len() >= 2 && (bytes[..2] == [0xFF, 0xFE] || bytes[..2] == [0xFE, 0xFF]) {
         let le = bytes[0] == 0xFF;
-        let units: Vec<u16> = bytes[2..]
-            .chunks_exact(2)
-            .map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) })
-            .collect();
+        let units: Vec<u16> =
+            bytes[2..].chunks_exact(2).map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) }).collect();
         let s = String::from_utf16(&units).map_err(|_| Error::new("xml: invalid UTF-16"))?;
         let s = s.replacen("encoding=\"UTF-16\"", "encoding=\"UTF-8\"", 1).replacen("encoding=\"utf-16\"", "encoding=\"UTF-8\"", 1);
         return Ok(Cow::Owned(s));
@@ -153,8 +149,14 @@ pub fn decode(bytes: &[u8]) -> Result<Cow<'_, str>, Error> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event<'a> {
     /// Start tag. `attrs` is the raw attribute text; iterate it with [`attrs`].
-    Start { name: &'a str, attrs: &'a str, empty: bool },
-    End { name: &'a str },
+    Start {
+        name: &'a str,
+        attrs: &'a str,
+        empty: bool,
+    },
+    End {
+        name: &'a str,
+    },
     Text(&'a str),
     CData(&'a str),
     Comment(&'a str),
@@ -412,9 +414,7 @@ impl Document {
     pub fn parse(src: &str) -> Result<Document, Error> {
         let mut r = Reader::new(src);
         let mut prolog = String::new();
-        let mut scope: Scope = vec![
-            ("xml".into(), Rc::from("http://www.w3.org/XML/1998/namespace")),
-        ];
+        let mut scope: Scope = vec![("xml".into(), Rc::from("http://www.w3.org/XML/1998/namespace"))];
         loop {
             let start = r.pos;
             match r.next()? {
@@ -522,10 +522,7 @@ impl Element {
 
     /// Attribute by namespace and local name (`w:val`, `r:id` ...).
     pub fn attr_ns(&self, ns: &str, name: &str) -> Option<&str> {
-        self.attrs
-            .iter()
-            .find(|a| a.ns.as_deref() == Some(ns) && local(&a.name) == name)
-            .map(|a| a.value.as_str())
+        self.attrs.iter().find(|a| a.ns.as_deref() == Some(ns) && local(&a.name) == name).map(|a| a.value.as_str())
     }
 
     /// `w:val`-style lookup that also accepts an unprefixed attribute.

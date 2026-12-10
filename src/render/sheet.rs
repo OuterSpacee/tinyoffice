@@ -193,7 +193,10 @@ pub fn render(wb: &Workbook, only: Option<usize>, page: Option<crate::docx::Page
     let mut k = 0;
     let only_one = only.is_some() || wb.sheets.iter().filter(|s| s.visibility == Visibility::Visible).count() == 1;
     let total = n;
-    let names: Vec<String> = out.pages[first_page..].iter().map(|p| p.items.iter().find_map(|i| if let Item::Link { url, .. } = i { Some(url.clone()) } else { None }).unwrap_or_default()).collect();
+    let names: Vec<String> = out.pages[first_page..]
+        .iter()
+        .map(|p| p.items.iter().find_map(|i| if let Item::Link { url, .. } = i { Some(url.clone()) } else { None }).unwrap_or_default())
+        .collect();
     for (off, name) in names.into_iter().enumerate() {
         let pi = first_page + off;
         k += 1;
@@ -348,7 +351,13 @@ fn draw_block(wb: &Workbook, si: usize, area: &Rect, cg: &[(u32, f32)], rg: &[(u
                 };
                 out.text(pi, tx, baseline, t.size, t.style, t.color, line);
                 if t.underline {
-                    out.pages[pi].items.push(Item::Line { x1: tx, y1: baseline + t.size * 0.12, x2: tx + lw, y2: baseline + t.size * 0.12, stroke: Stroke::solid(t.color, 0.5) });
+                    out.pages[pi].items.push(Item::Line {
+                        x1: tx,
+                        y1: baseline + t.size * 0.12,
+                        x2: tx + lw,
+                        y2: baseline + t.size * 0.12,
+                        stroke: Stroke::solid(t.color, 0.5),
+                    });
                 }
             }
             out.pages[pi].items.push(Item::Unclip);
